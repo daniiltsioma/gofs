@@ -12,7 +12,7 @@ func TestFile(t *testing.T) {
 		{
 			name: "returns the path for a standalone file",
 			got: func() string {
-				file := File{Name: "file.txt"}	
+				file := NewFile("file.txt", nil)
 				return file.Path()
 			},
 			want: "file.txt",
@@ -20,10 +20,10 @@ func TestFile(t *testing.T) {
 		{
 			name: "return the path for a nested file",
 			got: func() string {
-				dir := Dir{}
-				nested := Dir{Name: "photos", Parent: &dir}
-				nested2 := Dir{Name: "graduation", Parent: &nested}
-				file := File{Name: "IMG_101.png", Parent: &nested2}
+				dir := NewDir("", nil)
+				nested := NewDir("photos", dir)
+				nested2 := NewDir("graduation", nested)
+				file := NewFile("IMG_101.png", nested2)
 				return file.Path()
 			},
 			want: "/photos/graduation/IMG_101.png",

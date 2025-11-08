@@ -14,6 +14,15 @@ type Dir struct {
 	Files	 []*File
 }
 
+// NewDir creates a new directory with a specified parent.
+// Parent might be nil.
+func NewDir(name string, parent *Dir) *Dir {
+	return &Dir{
+		Name: name,
+		Parent: parent,
+	}
+}
+
 // Path returns the full path to the directory,
 // relative to the root node.
 func (d Dir) Path() string {
