@@ -1,18 +1,17 @@
 // Package gofs provides tools for a Go file system.
 package gofs
 
-// FileSystemNode describes functions available for
-// both Dirs and Files.
-type FileSystemNode interface {
-	// Path returns the full path to the [FileSystemNode],
-	// relative to the root.
-	Path() string
-}
+import (
+	"fmt"
+	"strings"
+)
 
 // Dir defines a directory in the file system.
 type Dir struct {
-	Name   string
-	Parent *Dir
+	Name     string
+	Parent   *Dir
+	Children []*Dir
+	Files	 []*File
 }
 
 // Path returns the full path to the directory,
@@ -22,6 +21,31 @@ func (d Dir) Path() string {
 		return "/"
 	}
 	return d.Parent.Path() + d.Name + "/"
+}
+
+// List returns the list of contents of a directory.
+func (d Dir) List(tabs int) string {
+	if len(d.Children) == 0 && len(d.Files) == 0 {
+		return ""
+	}
+
+	list := "\n"
+
+	for _, child := range d.Children {
+		list += strings.Repeat("\t", tabs) + child.Name + "/"
+
+		childList := child.List(tabs + 1)
+		if len(childList) > 0 {
+			list += childList
+		} else {
+			list += "\n"
+		}
+	}
+
+	for _, file := range d.Files {
+		list += fmt.Sprintf("%s%s\n", strings.Repeat("\t", tabs), file.Name)
+	}
+	return list
 }
 
 // File defines a file in the file system.
