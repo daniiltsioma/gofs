@@ -22,7 +22,7 @@ func TestFile(t *testing.T) {
 
 func assertParentChildFile(t *testing.T, parent *Dir, child *File) {
 	t.Helper()
-
+	
 	if child.Parent != parent {
 		t.Errorf("%s is not the parent of %s", parent.Name, child.Name)
 	}
