@@ -4,43 +4,20 @@ package gofs
 import "testing"
 
 func TestFile(t *testing.T) {
-	cases := []struct{
-		name string
-		got  func() string	
-		want string
-	}{
-		{
-			name: "returns the path for a standalone file",
-			got: func() string {
-				file := NewFile("file.txt", nil)
-				return file.Path()
-			},
-			want: "file.txt",
-		},
-		{
-			name: "return the path for a nested file",
-			got: func() string {
-				dir := NewDir("", nil)
-				photos := NewDir("photos", dir)
-				graduation := NewDir("graduation", photos)
+	t.Run("returns the path for a standalone file", func(t *testing.T) {
+		file := NewFile("file.txt", nil)
+		assertEqual(t, file.Path(), "file.txt")
+	})
 
-				file := NewFile("IMG_101.png", graduation)
-				assertParentChildFile(t, graduation, file)
+	t.Run("returns the path for a nested file", func(t *testing.T) {
+		dir := NewDir("", nil)
+		photos := NewDir("photos", dir)
+		graduation := NewDir("graduation", photos)
 
-				return file.Path()
-			},
-			want: "/photos/graduation/IMG_101.png",
-		},
-	}
-
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			val := c.got()
-			if val != c.want {
-				t.Errorf("incorrect result got %s want %s", val, c.want)
-			}
-		})
-	}
+		file := NewFile("IMG_101.png", graduation)
+		assertParentChildFile(t, graduation, file)
+		assertEqual(t, file.Path(), "/photos/graduation/IMG_101.png")
+	})
 }
 
 func assertParentChildFile(t *testing.T, parent *Dir, child *File) {
