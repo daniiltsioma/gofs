@@ -21,9 +21,12 @@ func TestFile(t *testing.T) {
 			name: "return the path for a nested file",
 			got: func() string {
 				dir := NewDir("", nil)
-				nested := NewDir("photos", dir)
-				nested2 := NewDir("graduation", nested)
-				file := NewFile("IMG_101.png", nested2)
+				photos := NewDir("photos", dir)
+				graduation := NewDir("graduation", photos)
+
+				file := NewFile("IMG_101.png", graduation)
+				assertParentChildFile(t, graduation, file)
+
 				return file.Path()
 			},
 			want: "/photos/graduation/IMG_101.png",
@@ -37,5 +40,27 @@ func TestFile(t *testing.T) {
 				t.Errorf("incorrect result got %s want %s", val, c.want)
 			}
 		})
+	}
+}
+
+func assertParentChildFile(t *testing.T, parent *Dir, child *File) {
+	t.Helper()
+
+	if child.Parent != parent {
+		t.Errorf("%s is not the parent of %s", parent.Name, child.Name)
+	}
+
+	isChild := false
+	for _, file := range parent.Files {
+		if file == child {
+			isChild = true
+		}
+	}
+	if !isChild {
+		parentName := parent.Name
+		if parentName == "" {
+			parentName = "root"
+		}
+		t.Errorf("%s is missing from the list of %s's children", child.Name, parentName)
 	}
 }

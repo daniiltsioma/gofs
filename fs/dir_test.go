@@ -94,10 +94,8 @@ etc/
 
 				docs := NewDir("docs", dir)
 
-				doc1 := NewFile("essay.txt", docs)
-				doc2 := NewFile("contract.pdf", docs)
-
-				docs.Files = append(docs.Files, doc1, doc2)
+				_ = NewFile("essay.txt", docs)
+				_ = NewFile("contract.pdf", docs)
 
 				return dir.List(0) 
 			},
@@ -117,21 +115,18 @@ etc/
 				docs2025 := NewDir("2025", docs)
 				
 				essay := NewFile("essay.txt", docs2024)
-				contract := NewFile("contract.pdf", docs2024)
-				docs2024.Files = append(docs2024.Files, essay, contract)
+				assertParentChildFile(t, docs2024, essay)
+				_ = NewFile("contract.pdf", docs2024)
 
-				diploma := NewFile("diploma.pdf", docs2025)
-				docs2025.Files = append(docs2025.Files, diploma)
+				_ = NewFile("diploma.pdf", docs2025)
 
 				_ = NewDir("temp", dir)
 
 				images := NewDir("images", dir)
 
-				family := NewFile("family.png", images)
-				images.Files = append(images.Files, family)
+				_ = NewFile("family.png", images)
 
-				index := NewFile("index.html", dir)
-				dir.Files = append(dir.Files, index)
+				_ = NewFile("index.html", dir)
 
 				return dir.List(0)
 			},

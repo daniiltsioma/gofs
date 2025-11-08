@@ -10,10 +10,14 @@ type File struct {
 // NewFile creates a new file.
 // If parent is specified, the file is placed in a folder.
 func NewFile(name string, parent *Dir) *File {
-	return &File{
+	file := File{
 		Name: name,
 		Parent: parent,
 	}
+	if parent != nil {
+		parent.Files = append(parent.Files, &file)
+	}
+	return &file
 }
 
 // Path returns the full path to the file,
