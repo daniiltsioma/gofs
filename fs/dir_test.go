@@ -3,134 +3,101 @@ package gofs
 import "testing"
 
 func TestDir(t *testing.T) {
-	cases := []struct{
-		name string
-		got  func() string	
-		want string
-	}{
-		{
-			name: "creates new directory with no parent",
-			got: func() string {
-				dir := NewDir("", nil)
-				return dir.Path()
-			},
-			want: "/",
-		},
-		{
-			name: "creates new directory with parent",
-			got: func() string {
-				dir := NewDir("", nil)
-				child := NewDir("hello", dir)
-				assertParentChildDir(t, dir, child)
-				return child.Path()
-			},
-			want: "/hello/",
-		},
-		{
-			name: "creates new directory with multiple parents",
-			got: func() string {
-				dir := NewDir("", nil)
-				hello := NewDir("hello", dir)
-				world := NewDir("world", hello)
-				foo := NewDir("foo", world)
-				return foo.Path()
-			},
-			want: "/hello/world/foo/",
-		},
-		{
-			name: "returns the path to the root directory",
-			got: func() string {
-				root := NewDir("", nil)
-				return root.Path()
-			},
-			want: "/",
-		},
-		{
-			name: "returns the path to the top-level directory",
-			got: func() string {
-				root := NewDir("", nil)
-				dir := NewDir("folder", root)
-				return dir.Path()
-			},
-			want: "/folder/",
-		},
-		{
-			name: "returns the path to the nested directory",
-			got: func() string {
-				root := NewDir("", nil)
-				dir1 := NewDir("hello", root)
-				dir2 := NewDir("world", dir1)
-				dir3 := NewDir("foo", dir2)
-				return dir3.Path()
-			},
-			want: "/hello/world/foo/",
-		},
-		{
-			name: "lists the contents of an empty directory",
-			got: func() string {
-				dir := NewDir("", nil)
-				return dir.List(0)
-			},
-			want: "",
-		},
-		{
-			name: "lists nested directories",
-			got: func() string {
-				dir := NewDir("", nil)
-				_ = NewDir("docs", dir)
-				_ = NewDir("photos", dir)
-				_ = NewDir("etc", dir)
-				return dir.List(0) 
-			},
-			want: `docs/
+	t.Run("creates new directory with no parent", func(t *testing.T) {
+		dir := NewDir("", nil)
+		assertEqual(t, dir.Path(), "/")
+	})
+
+	t.Run("creates new directory with parent", func(t *testing.T) {
+		dir := NewDir("", nil)
+		child := NewDir("hello", dir)
+		assertParentChildDir(t, dir, child)
+		assertEqual(t, child.Path(), "/hello/")
+	})
+
+	t.Run("creates new nested directory", func(t *testing.T) {
+		dir := NewDir("", nil)
+		hello := NewDir("hello", dir)
+		world := NewDir("world", hello)
+		foo := NewDir("foo", world)
+		assertEqual(t, foo.Path(), "/hello/world/foo/")
+	})
+
+	t.Run("returns the path to the root directory", func(t *testing.T) {
+		root := NewDir("", nil)
+		assertEqual(t, root.Path(), "/")
+	})
+
+	t.Run("returns the path to the top-level directory", func(t *testing.T) {
+		root := NewDir("", nil)
+		dir := NewDir("folder", root)
+		assertEqual(t, dir.Path(), "/folder/")
+	})
+
+	t.Run("returns the path to the nested directory", func(t *testing.T) {
+		root := NewDir("", nil)
+		hello := NewDir("hello", root)
+		world := NewDir("world", hello)
+		foo := NewDir("foo", world)
+		assertEqual(t, foo.Path(), "/hello/world/foo/")
+	})
+
+	t.Run("lists the contents of an empty directory", func(t *testing.T) {
+		dir := NewDir("", nil)
+		assertEqual(t, dir.List(0), "")
+	})
+
+	t.Run("lists nested directories", func(t *testing.T) {
+		dir := NewDir("", nil)
+		_ = NewDir("docs", dir)
+		_ = NewDir("photos", dir)
+		_ = NewDir("etc", dir)
+
+		expected := `docs/
 photos/
 etc/
-`,
-		},
-		{
-			name: "lists nested directories and files",
-			got: func() string {
-				dir := NewDir("", nil)
+`
+		assertEqual(t, dir.List(0), expected)
+	})
 
-				docs := NewDir("docs", dir)
+	t.Run("list nested directories and files", func(t *testing.T) {
+		dir := NewDir("", nil)
 
-				_ = NewFile("essay.txt", docs)
-				_ = NewFile("contract.pdf", docs)
+		docs := NewDir("docs", dir)
 
-				return dir.List(0) 
-			},
-			want: `docs/
+		_ = NewFile("essay.txt", docs)
+		_ = NewFile("contract.pdf", docs)
+
+		expected := `docs/
 	essay.txt
 	contract.pdf
-`,
-		},
-		{
-			name: "multiple levels of nesting",
-			got: func() string {
-				dir := NewDir("", nil)
+`
+		assertEqual(t, dir.List(0), expected)
+	})
 
-				docs := NewDir("docs", dir)
+	t.Run("multiple levels of nesting", func(t *testing.T) {
+		dir := NewDir("", nil)
 
-				docs2024 := NewDir("2024", docs)
-				docs2025 := NewDir("2025", docs)
-				
-				essay := NewFile("essay.txt", docs2024)
-				assertParentChildFile(t, docs2024, essay)
-				_ = NewFile("contract.pdf", docs2024)
+		docs := NewDir("docs", dir)
 
-				_ = NewFile("diploma.pdf", docs2025)
+		docs2024 := NewDir("2024", docs)
+		docs2025 := NewDir("2025", docs)
+		
+		essay := NewFile("essay.txt", docs2024)
+		assertParentChildFile(t, docs2024, essay)
+		_ = NewFile("contract.pdf", docs2024)
 
-				_ = NewDir("temp", dir)
+		_ = NewFile("diploma.pdf", docs2025)
 
-				images := NewDir("images", dir)
+		_ = NewDir("temp", dir)
 
-				_ = NewFile("family.png", images)
+		images := NewDir("images", dir)
 
-				_ = NewFile("index.html", dir)
+		_ = NewFile("family.png", images)
 
-				return dir.List(0)
-			},
-			want: `docs/
+		_ = NewFile("index.html", dir)
+
+		expected := `docs/
 	2024/
 		essay.txt
 		contract.pdf
@@ -140,17 +107,15 @@ temp/
 images/
 	family.png
 index.html
-`,
-		},
-	}
+`
 
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			val := c.got()
-			if val != c.want {
-				t.Errorf("incorrect result got %s want %s", val, c.want)
-			}
-		})
+		assertEqual(t, dir.List(0), expected)
+	})
+}
+
+func assertEqual(t *testing.T, got, want string) {
+	if got != want {
+		t.Errorf("incorrect result got %s want %s", got, want)
 	}
 }
 
