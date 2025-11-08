@@ -29,7 +29,11 @@ func (d Dir) List(tabs int) string {
 		return ""
 	}
 
-	list := "\n"
+	list := ""
+
+	if tabs > 0 {
+		list += "\n"
+	}
 
 	for _, child := range d.Children {
 		list += strings.Repeat("\t", tabs) + child.Name + "/"

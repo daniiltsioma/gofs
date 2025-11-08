@@ -53,7 +53,10 @@ func TestDir(t *testing.T) {
 				dir.Children = append(dir.Children, &Dir{Name: "etc", Parent: &dir})
 				return dir.List(0) 
 			},
-			want: "\ndocs/\nphotos/\netc/\n",
+			want: `docs/
+photos/
+etc/
+`,
 		},
 		{
 			name: "lists nested directories and files",
@@ -70,8 +73,7 @@ func TestDir(t *testing.T) {
 
 				return dir.List(0) 
 			},
-			want: `
-docs/
+			want: `docs/
 	essay.txt
 	contract.pdf
 `,
@@ -109,8 +111,7 @@ docs/
 
 				return dir.List(0)
 			},
-			want: `
-docs/
+			want: `docs/
 	2024/
 		essay.txt
 		contract.pdf
