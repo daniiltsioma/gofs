@@ -9,7 +9,7 @@ type File struct {
 
 // NewFile creates a new file.
 // If parent is specified, the file is placed in a folder.
-func NewFile(name string, parent *Dir) *File {
+func NewFile(name string, parent *Dir) (*File, error) {
 	file := File{
 		Name: name,
 		Parent: parent,
@@ -17,7 +17,7 @@ func NewFile(name string, parent *Dir) *File {
 	if parent != nil {
 		parent.Files = append(parent.Files, &file)
 	}
-	return &file
+	return &file, nil
 }
 
 // Path returns the full path to the file,

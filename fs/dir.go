@@ -6,6 +6,14 @@ import (
 	"strings"
 )
 
+type ErrDirExists struct {
+	Name string
+}
+
+func (e ErrDirExists) Error() string {
+	return fmt.Sprintf("directory %q already exists", e.Name)
+}
+
 // Dir defines a directory in the file system.
 type Dir struct {
 	Name     string
@@ -16,7 +24,7 @@ type Dir struct {
 
 // NewDir creates a new directory with a specified parent.
 // Parent might be nil.
-func NewDir(name string, parent *Dir) *Dir {
+func NewDir(name string, parent *Dir) (*Dir, error) {
 	dir := Dir{
 		Name: name,
 		Parent: parent,
@@ -24,7 +32,7 @@ func NewDir(name string, parent *Dir) *Dir {
 	if parent != nil {
 		parent.Dirs = append(parent.Dirs, &dir)
 	}
-	return &dir
+	return &dir, nil
 }
 
 // Path returns the full path to the directory,

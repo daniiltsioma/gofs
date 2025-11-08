@@ -1,57 +1,66 @@
 package gofs
 
-import "testing"
+import (
+	"errors"
+	"testing"
+)
 
 func TestDir(t *testing.T) {
 	t.Run("creates new directory with no parent", func(t *testing.T) {
-		dir := NewDir("", nil)
+		dir := mustDir(t, "", nil)
+
 		assertEqual(t, dir.Path(), "/")
 	})
 
 	t.Run("creates new directory with parent", func(t *testing.T) {
-		dir := NewDir("", nil)
-		child := NewDir("hello", dir)
+		dir := mustDir(t, "", nil)
+		child := mustDir(t, "hello", dir)
+
 		assertParentChildDir(t, dir, child)
 		assertEqual(t, child.Path(), "/hello/")
 	})
 
 	t.Run("creates new nested directory", func(t *testing.T) {
-		dir := NewDir("", nil)
-		hello := NewDir("hello", dir)
-		world := NewDir("world", hello)
-		foo := NewDir("foo", world)
+		dir := mustDir(t, "", nil)
+		hello := mustDir(t, "hello", dir)
+		world := mustDir(t, "world", hello)
+		foo := mustDir(t, "foo", world)
+
 		assertEqual(t, foo.Path(), "/hello/world/foo/")
 	})
 
 	t.Run("returns the path to the root directory", func(t *testing.T) {
-		root := NewDir("", nil)
+		root := mustDir(t, "", nil)
+
 		assertEqual(t, root.Path(), "/")
 	})
 
 	t.Run("returns the path to the top-level directory", func(t *testing.T) {
-		root := NewDir("", nil)
-		dir := NewDir("folder", root)
+		root := mustDir(t, "", nil)
+		dir := mustDir(t, "folder", root)
+
 		assertEqual(t, dir.Path(), "/folder/")
 	})
 
 	t.Run("returns the path to the nested directory", func(t *testing.T) {
-		root := NewDir("", nil)
-		hello := NewDir("hello", root)
-		world := NewDir("world", hello)
-		foo := NewDir("foo", world)
+		root := mustDir(t, "", nil)
+		hello := mustDir(t, "hello", root)
+		world := mustDir(t, "world", hello)
+		foo := mustDir(t, "foo", world)
+
 		assertEqual(t, foo.Path(), "/hello/world/foo/")
 	})
 
 	t.Run("lists the contents of an empty directory", func(t *testing.T) {
-		dir := NewDir("", nil)
+		dir := mustDir(t, "", nil)
 		assertEqual(t, dir.List(0), "")
 	})
 
 	t.Run("lists nested directories", func(t *testing.T) {
-		dir := NewDir("", nil)
-		_ = NewDir("docs", dir)
-		_ = NewDir("photos", dir)
-		_ = NewDir("etc", dir)
+		dir := mustDir(t, "", nil)
+		_ = mustDir(t, "docs", dir)
+		_ = mustDir(t, "photos", dir)
+		_ = mustDir(t, "etc", dir)
 
 		expected := `docs/
 photos/
@@ -61,12 +70,12 @@ etc/
 	})
 
 	t.Run("list nested directories and files", func(t *testing.T) {
-		dir := NewDir("", nil)
+		dir := mustDir(t, "", nil)
 
-		docs := NewDir("docs", dir)
+		docs := mustDir(t, "docs", dir)
 
-		_ = NewFile("essay.txt", docs)
-		_ = NewFile("contract.pdf", docs)
+		_ = mustFile(t, "essay.txt", docs)
+		_ = mustFile(t, "contract.pdf", docs)
 
 		expected := `docs/
 	essay.txt
@@ -76,26 +85,25 @@ etc/
 	})
 
 	t.Run("multiple levels of nesting", func(t *testing.T) {
-		dir := NewDir("", nil)
+		dir := mustDir(t, "", nil)
 
-		docs := NewDir("docs", dir)
+		docs := mustDir(t, "docs", dir)
 
-		docs2024 := NewDir("2024", docs)
-		docs2025 := NewDir("2025", docs)
+		docs2024 := mustDir(t, "2024", docs)
+		docs2025 := mustDir(t, "2025", docs)
 		
-		essay := NewFile("essay.txt", docs2024)
+		essay := mustFile(t, "essay.txt", docs2024)
 		assertParentChildFile(t, docs2024, essay)
-		_ = NewFile("contract.pdf", docs2024)
+		_ = mustFile(t, "contract.pdf", docs2024)
 
-		_ = NewFile("diploma.pdf", docs2025)
+		_ = mustFile(t, "diploma.pdf", docs2025)
 
-		_ = NewDir("temp", dir)
+		_ = mustDir(t, "temp", dir)
 
-		images := NewDir("images", dir)
+		images := mustDir(t, "images", dir)
 
-		_ = NewFile("family.png", images)
-
-		_ = NewFile("index.html", dir)
+		_ = mustFile(t, "family.png", images)
+		_ = mustFile(t, "index.html", dir)
 
 		expected := `docs/
 	2024/
@@ -113,7 +121,18 @@ index.html
 	})
 }
 
+func mustDir(t *testing.T, name string, parent *Dir) *Dir {
+	t.Helper()
+	d, err := NewDir(name, parent)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	return d
+}
+
 func assertEqual(t *testing.T, got, want string) {
+	t.Helper()
+	
 	if got != want {
 		t.Errorf("incorrect result got %s want %s", got, want)
 	}
@@ -138,5 +157,24 @@ func assertParentChildDir(t *testing.T, parent, child *Dir) {
 			parentName = "root"
 		}
 		t.Errorf("%s is missing from the list of %s's children", child.Name, parentName)
+	}
+}
+
+func assertError(t *testing.T, got, want error) {
+	t.Helper()
+
+	if got == nil {
+		t.Errorf("expected error %q but got none, want", want.Error())
+	}
+	if !errors.Is(got, want) {
+		t.Errorf("unexpected error, got %s want %s", got.Error(), want.Error())
+	}
+}
+
+func assertNoError(t *testing.T, got error) {
+	t.Helper()
+
+	if got != nil {
+		t.Errorf("expected no error but got one: %s", got.Error())
 	}
 }
