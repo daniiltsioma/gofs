@@ -119,6 +119,29 @@ index.html
 
 		assertEqual(t, dir.List(0), expected)
 	})
+
+	t.Run("does not create a folder with existing name and the same parent", func(t *testing.T) {
+		root := mustDir(t, "", nil)
+
+		_ = mustDir(t, "hello", root)
+		folder2, err := NewDir("hello", root)
+
+		if folder2 != nil {
+			t.Fatalf("expected folder to be nil, got %s", folder2.Name)
+		}
+		assertError(t, err, ErrDirExists{"hello"})
+	})
+
+	t.Run("creates a folder with same name but different parent", func(t *testing.T) {
+		root := mustDir(t, "", nil)
+		foo := mustDir(t, "foo", root)
+		bar := mustDir(t, "bar", root)
+
+		_ = mustDir(t, "hello", foo)
+		_, err := NewDir("hello", bar)
+
+		assertNoError(t, err)
+	})
 }
 
 func mustDir(t *testing.T, name string, parent *Dir) *Dir {
@@ -164,7 +187,7 @@ func assertError(t *testing.T, got, want error) {
 	t.Helper()
 
 	if got == nil {
-		t.Errorf("expected error %q but got none, want", want.Error())
+		t.Errorf("expected error but got none, want %q", want.Error())
 	}
 	if !errors.Is(got, want) {
 		t.Errorf("unexpected error, got %s want %s", got.Error(), want.Error())

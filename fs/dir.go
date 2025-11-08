@@ -29,9 +29,21 @@ func NewDir(name string, parent *Dir) (*Dir, error) {
 		Name: name,
 		Parent: parent,
 	}
+
+	// check if folder with such name already exists
+	if parent != nil {
+		for _, dir := range parent.Dirs {
+			if dir.Name == name {
+				return nil, ErrDirExists{Name: name}
+			}
+		}
+	}
+
+	// add to parent's Dirs slice
 	if parent != nil {
 		parent.Dirs = append(parent.Dirs, &dir)
 	}
+
 	return &dir, nil
 }
 

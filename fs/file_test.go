@@ -18,6 +18,22 @@ func TestFile(t *testing.T) {
 		assertParentChildFile(t, graduation, file)
 		assertEqual(t, file.Path(), "/photos/graduation/IMG_101.png")
 	})
+
+	t.Run("does not create a file with the same name under the same parent", func(t *testing.T) {
+		root := mustDir(t, "", nil)
+		_ = mustFile(t, "hello.txt", root)
+		_, err := NewFile("hello.txt", root)
+		assertError(t, err, ErrFileExists{Name: "hello.txt"})
+	})
+
+	t.Run("creates file with the same name under different parents", func(t *testing.T) {
+		root := mustDir(t, "", nil)
+		foo := mustDir(t, "foo", root)
+		bar := mustDir(t, "bar", root)
+		_ = mustFile(t, "hello.txt", foo)
+		_, err := NewFile("hello.txt", bar)
+		assertNoError(t, err)
+	})
 }
 
 func mustFile(t *testing.T, name string, parent *Dir) *File {
