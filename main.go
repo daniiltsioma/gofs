@@ -12,11 +12,11 @@ func main() {
 
 	// Docs
 	docs := gofs.Dir{Name: "docs", Parent: &dir}
-	dir.Children = append(dir.Children, &docs)
+	dir.Dirs = append(dir.Dirs, &docs)
 
 	docs2024 := gofs.Dir{Name: "2024", Parent: &docs}
 	docs2025 := gofs.Dir{Name: "2025", Parent: &docs}
-	docs.Children = append(docs.Children, &docs2024, &docs2025)
+	docs.Dirs = append(docs.Dirs, &docs2024, &docs2025)
 	
 	essay := gofs.File{Name: "essay.txt", Parent: &docs2024}
 	contract := gofs.File{Name: "contract.pdf", Parent: &docs2024}
@@ -27,11 +27,11 @@ func main() {
 
 	// Temp
 	temp := gofs.Dir{Name: "temp", Parent: &dir}
-	dir.Children = append(dir.Children, &temp)
+	dir.Dirs = append(dir.Dirs, &temp)
 
 	// Images
 	images := gofs.Dir{Name: "images", Parent: &dir}
-	dir.Children = append(dir.Children, &images)
+	dir.Dirs = append(dir.Dirs, &images)
 
 	family := gofs.File{Name: "family.png", Parent: &images}
 	images.Files = append(images.Files, &family)

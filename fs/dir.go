@@ -10,7 +10,7 @@ import (
 type Dir struct {
 	Name     string
 	Parent   *Dir
-	Children []*Dir
+	Dirs	 []*Dir
 	Files	 []*File
 }
 
@@ -25,7 +25,7 @@ func (d Dir) Path() string {
 
 // List returns the list of contents of a directory.
 func (d Dir) List(tabs int) string {
-	if len(d.Children) == 0 && len(d.Files) == 0 {
+	if len(d.Dirs) == 0 && len(d.Files) == 0 {
 		return ""
 	}
 
@@ -35,7 +35,7 @@ func (d Dir) List(tabs int) string {
 		list += "\n"
 	}
 
-	for _, child := range d.Children {
+	for _, child := range d.Dirs {
 		list += strings.Repeat("\t", tabs) + child.Name + "/"
 
 		childList := child.List(tabs + 1)

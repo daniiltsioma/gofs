@@ -48,9 +48,9 @@ func TestDir(t *testing.T) {
 			name: "lists nested directories",
 			got: func() string {
 				dir := Dir{}
-				dir.Children = append(dir.Children, &Dir{Name: "docs", Parent: &dir})
-				dir.Children = append(dir.Children, &Dir{Name: "photos", Parent: &dir})
-				dir.Children = append(dir.Children, &Dir{Name: "etc", Parent: &dir})
+				dir.Dirs = append(dir.Dirs, &Dir{Name: "docs", Parent: &dir})
+				dir.Dirs = append(dir.Dirs, &Dir{Name: "photos", Parent: &dir})
+				dir.Dirs = append(dir.Dirs, &Dir{Name: "etc", Parent: &dir})
 				return dir.List(0) 
 			},
 			want: `docs/
@@ -64,7 +64,7 @@ etc/
 				dir := Dir{}
 
 				docs := Dir{Name: "docs", Parent: &dir}
-				dir.Children = append(dir.Children, &docs)
+				dir.Dirs = append(dir.Dirs, &docs)
 
 				doc1 := File{Name: "essay.txt", Parent: &docs}
 				doc2 := File{Name: "contract.pdf", Parent: &docs}
@@ -84,11 +84,11 @@ etc/
 				dir := Dir{}
 
 				docs := Dir{Name: "docs", Parent: &dir}
-				dir.Children = append(dir.Children, &docs)
+				dir.Dirs = append(dir.Dirs, &docs)
 
 				docs2024 := Dir{Name: "2024", Parent: &docs}
 				docs2025 := Dir{Name: "2025", Parent: &docs}
-				docs.Children = append(docs.Children, &docs2024, &docs2025)
+				docs.Dirs = append(docs.Dirs, &docs2024, &docs2025)
 				
 				essay := File{Name: "essay.txt", Parent: &docs2024}
 				contract := File{Name: "contract.pdf", Parent: &docs2024}
@@ -98,10 +98,10 @@ etc/
 				docs2025.Files = append(docs2025.Files, &diploma)
 
 				temp := Dir{Name: "temp", Parent: &dir}
-				dir.Children = append(dir.Children, &temp)
+				dir.Dirs = append(dir.Dirs, &temp)
 
 				images := Dir{Name: "images", Parent: &dir}
-				dir.Children = append(dir.Children, &images)
+				dir.Dirs = append(dir.Dirs, &images)
 
 				family := File{Name: "family.png", Parent: &images}
 				images.Files = append(images.Files, &family)
