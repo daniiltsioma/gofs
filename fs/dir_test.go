@@ -21,6 +21,7 @@ func TestDir(t *testing.T) {
 			got: func() string {
 				dir := NewDir("", nil)
 				child := NewDir("hello", dir)
+				assertParentChildDir(t, dir, child)
 				return child.Path()
 			},
 			want: "/hello/",
@@ -76,9 +77,9 @@ func TestDir(t *testing.T) {
 			name: "lists nested directories",
 			got: func() string {
 				dir := NewDir("", nil)
-				dir.Dirs = append(dir.Dirs, NewDir("docs", dir))
-				dir.Dirs = append(dir.Dirs, NewDir("photos", dir))
-				dir.Dirs = append(dir.Dirs, NewDir("etc", dir))
+				_ = NewDir("docs", dir)
+				_ = NewDir("photos", dir)
+				_ = NewDir("etc", dir)
 				return dir.List(0) 
 			},
 			want: `docs/
@@ -91,14 +92,12 @@ etc/
 			got: func() string {
 				dir := NewDir("", nil)
 
-				// docs := Dir{Name: "docs", Parent: &dir}
 				docs := NewDir("docs", dir)
-				dir.Dirs = append(dir.Dirs, docs)
 
-				doc1 := File{Name: "essay.txt", Parent: docs}
-				doc2 := File{Name: "contract.pdf", Parent: docs}
+				doc1 := NewFile("essay.txt", docs)
+				doc2 := NewFile("contract.pdf", docs)
 
-				docs.Files = append(docs.Files, &doc1, &doc2)
+				docs.Files = append(docs.Files, doc1, doc2)
 
 				return dir.List(0) 
 			},
@@ -113,30 +112,26 @@ etc/
 				dir := NewDir("", nil)
 
 				docs := NewDir("docs", dir)
-				dir.Dirs = append(dir.Dirs, docs)
 
 				docs2024 := NewDir("2024", docs)
 				docs2025 := NewDir("2025", docs)
-				docs.Dirs = append(docs.Dirs, docs2024, docs2025)
 				
-				essay := File{Name: "essay.txt", Parent: docs2024}
-				contract := File{Name: "contract.pdf", Parent: docs2024}
-				docs2024.Files = append(docs2024.Files, &essay, &contract)
+				essay := NewFile("essay.txt", docs2024)
+				contract := NewFile("contract.pdf", docs2024)
+				docs2024.Files = append(docs2024.Files, essay, contract)
 
-				diploma := File{Name: "diploma.pdf", Parent: docs2025}
-				docs2025.Files = append(docs2025.Files, &diploma)
+				diploma := NewFile("diploma.pdf", docs2025)
+				docs2025.Files = append(docs2025.Files, diploma)
 
-				temp := NewDir("temp", dir)
-				dir.Dirs = append(dir.Dirs, temp)
+				_ = NewDir("temp", dir)
 
 				images := NewDir("images", dir)
-				dir.Dirs = append(dir.Dirs, images)
 
-				family := File{Name: "family.png", Parent: images}
-				images.Files = append(images.Files, &family)
+				family := NewFile("family.png", images)
+				images.Files = append(images.Files, family)
 
-				index := File{Name: "index.html", Parent: dir}
-				dir.Files = append(dir.Files, &index)
+				index := NewFile("index.html", dir)
+				dir.Files = append(dir.Files, index)
 
 				return dir.List(0)
 			},
@@ -161,5 +156,27 @@ index.html
 				t.Errorf("incorrect result got %s want %s", val, c.want)
 			}
 		})
+	}
+}
+
+func assertParentChildDir(t *testing.T, parent, child *Dir) {
+	t.Helper()
+
+	if child.Parent != parent {
+		t.Errorf("%s is not the parent of %s", parent.Name, child.Name)
+	}
+
+	isChild := false
+	for _, dir := range parent.Dirs {
+		if dir == child {
+			isChild = true
+		}
+	}
+	if !isChild {
+		parentName := parent.Name
+		if parentName == "" {
+			parentName = "root"
+		}
+		t.Errorf("%s is missing from the list of %s's children", child.Name, parentName)
 	}
 }

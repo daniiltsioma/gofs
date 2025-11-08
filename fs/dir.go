@@ -17,10 +17,14 @@ type Dir struct {
 // NewDir creates a new directory with a specified parent.
 // Parent might be nil.
 func NewDir(name string, parent *Dir) *Dir {
-	return &Dir{
+	dir := Dir{
 		Name: name,
 		Parent: parent,
 	}
+	if parent != nil {
+		parent.Dirs = append(parent.Dirs, &dir)
+	}
+	return &dir
 }
 
 // Path returns the full path to the directory,
