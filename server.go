@@ -30,19 +30,32 @@ func (f *FileSystemServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		res += "\n"
 		res += f.root.List(0)
 	case "POST":
+		// TODO: refactor for sure
+
+		// check if we are creating a dir (if false - creating a file)
+		isDir := r.URL.Path[len(r.URL.Path)-1] == '/'
+
 		parts := strings.Split(r.URL.Path, "/")
+		// if creating a folder:
 		// ignore first and last part (before 1st and after last slash)
-		parts = parts[1:len(parts)-1]
+		if isDir {
+			parts = parts[1:len(parts)-1]
+		} else {
+			// if file - remove the "" before slash
+			if parts[0] == "" {
+				parts = parts[1:]
+			}
+		}
 
 		parent := f.root
 		path := "/"
 		// recursively create folders
-		for i, dirName := range parts {
-			path += dirName + "/"
+		for i, partName := range parts {
+			path += partName + "/"
 			// check if current folder already exists
 			exists := false
 			for _, dir := range parent.Dirs {
-				if dir.Name == dirName {
+				if dir.Name == partName {
 					parent = dir
 					exists = true
 				}
@@ -57,7 +70,22 @@ func (f *FileSystemServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				continue
 			}
 
-			dir, err := gofs.NewDir(dirName, parent)
+			// check if we are at the target
+			if i == len(parts) - 1 {
+				// check if creating a file
+				if !isDir {
+					_, err := gofs.NewFile(partName, parent)
+					if err != nil {
+						w.WriteHeader(http.StatusBadRequest)
+						io.WriteString(w, fmt.Sprintf("failed to create file %s: %v", path, err))
+					} else {
+						w.WriteHeader(http.StatusCreated)
+						break
+					}
+				}
+			}
+
+			dir, err := gofs.NewDir(partName, parent)
 			if err != nil {
 				w.WriteHeader(http.StatusBadRequest)
 				io.WriteString(w, fmt.Sprintf("failed to create folder %s: %v", path, err))
