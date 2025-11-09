@@ -100,4 +100,29 @@ hello/
 			t.Errorf("got %q want %q", got, want)
 		}
 	})
+
+	t.Run("does not create a duplicate folder", func(t *testing.T) {
+		server, err := NewFileSystemServer()
+		if err != nil {
+			t.Fatalf("failed to init server: %v", err)
+		}
+
+		// level 1 directory
+		request, _ := http.NewRequest(http.MethodPost, "/hello/", nil)
+		response := httptest.NewRecorder()
+		server.ServeHTTP(response, request)
+		status := response.Result().StatusCode
+		if status != 201 {
+			t.Fatalf("unexpected response status, expected %d got %d: %s", 201, status, response.Body)
+		}
+
+		// try creating a duplicate
+		request, _ = http.NewRequest(http.MethodPost, "/hello/", nil)
+		response = httptest.NewRecorder()
+		server.ServeHTTP(response, request)
+		status = response.Result().StatusCode
+		if status != http.StatusBadRequest {
+			t.Fatalf("unexpected response status, expected %d got %d", http.StatusBadRequest, status)
+		}
+	})
 }

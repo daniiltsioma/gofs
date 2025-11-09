@@ -37,7 +37,7 @@ func (f *FileSystemServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		parent := f.root
 		path := "/"
 		// recursively create folders
-		for _, dirName := range parts {
+		for i, dirName := range parts {
 			path += dirName + "/"
 			// check if current folder already exists
 			exists := false
@@ -48,6 +48,12 @@ func (f *FileSystemServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 			if exists {
+				// if this is a target - we are trying to create a duplicate.
+				if i == len(parts) - 1 {
+					w.WriteHeader(http.StatusBadRequest)
+					io.WriteString(w, fmt.Sprintf("folder %s already exists", path))
+				}
+
 				continue
 			}
 
