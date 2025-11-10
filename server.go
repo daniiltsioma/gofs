@@ -28,7 +28,6 @@ func (f *FileSystemServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {
 	case "GET":
 		res += "\n"
-		res += f.root.List(0)
 	case "POST":
 		// TODO: refactor for sure
 

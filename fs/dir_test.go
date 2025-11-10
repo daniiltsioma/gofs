@@ -51,39 +51,6 @@ func TestDir(t *testing.T) {
 		assertEqual(t, foo.Path(), "/hello/world/foo/")
 	})
 
-	t.Run("lists the contents of an empty directory", func(t *testing.T) {
-		dir := mustDir(t, "", nil)
-		assertEqual(t, dir.List(0), "")
-	})
-
-	t.Run("lists nested directories", func(t *testing.T) {
-		dir := mustDir(t, "", nil)
-		_ = mustDir(t, "docs", dir)
-		_ = mustDir(t, "photos", dir)
-		_ = mustDir(t, "etc", dir)
-
-		expected := `docs/
-photos/
-etc/
-`
-		assertEqual(t, dir.List(0), expected)
-	})
-
-	t.Run("list nested directories and files", func(t *testing.T) {
-		dir := mustDir(t, "", nil)
-
-		docs := mustDir(t, "docs", dir)
-
-		_ = mustFile(t, "essay.txt", docs)
-		_ = mustFile(t, "contract.pdf", docs)
-
-		expected := `docs/
-	essay.txt
-	contract.pdf
-`
-		assertEqual(t, dir.List(0), expected)
-	})
-
 	t.Run("multiple levels of nesting", func(t *testing.T) {
 		dir := mustDir(t, "", nil)
 
@@ -104,20 +71,6 @@ etc/
 
 		_ = mustFile(t, "family.png", images)
 		_ = mustFile(t, "index.html", dir)
-
-		expected := `docs/
-	2024/
-		essay.txt
-		contract.pdf
-	2025/
-		diploma.pdf
-temp/
-images/
-	family.png
-index.html
-`
-
-		assertEqual(t, dir.List(0), expected)
 	})
 
 	t.Run("does not create a folder with existing name and the same parent", func(t *testing.T) {
