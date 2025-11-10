@@ -1,8 +1,6 @@
 package main
 
 import (
-	"fmt"
-
 	gofs "github.com/daniiltsioma/gofs/fs"
 )
 
@@ -35,7 +33,4 @@ func main() {
 
 	// index file
 	_, err = gofs.NewFile("index.html", dir); check(err)
-
-	fmt.Println("Listing the root directory:")
-	fmt.Print(dir.List(0))
 }
