@@ -20,6 +20,14 @@ func (e ErrDirNotEmpty) Error() string {
 	return fmt.Sprintf("directory %q not empty", e.Name)
 }
 
+type ErrDirExistsInDestination struct {
+	Name 	 string
+	DestName string
+}
+func (e ErrDirExistsInDestination) Error() string {
+	return fmt.Sprintf("directory %q exists inside %q/", e.Name, e.DestName)
+}
+
 // Dir defines a directory in the file system.
 type Dir struct {
 	Name     string
@@ -63,11 +71,13 @@ func (d *Dir) CreateDir(name string) (*Dir, error) {
 	return newDir, nil
 }
 
+// Find finds a directory (shallow).
 func (d *Dir) Find(name string) (dir *Dir, ok bool) {
 	dir, ok = d.Dirs[name]
 	return
 }
 
+// DeleteDir deletes an empty directory.
 func (d *Dir) DeleteDir(name string) error {
 	dir, ok := d.Dirs[name]
 	if !ok {
@@ -83,6 +93,7 @@ func (d *Dir) DeleteDir(name string) error {
 	return nil
 }
 
+// DeleteRecursive deletes directory and all its contents.
 func (d *Dir) DeleteRecursive(name string) error {
 	dir, ok := d.Dirs[name]
 	if !ok {
@@ -109,5 +120,65 @@ func (d *Dir) CreateFile(name string) (file *File, err error) {
 	file = NewFile(name)
 	d.Files[name] = file
 
+	file.Parent = d
+
 	return file, nil
+}
+
+// FindFile finds a fild by exact match in the name.
+func (d *Dir) FindFile(name string) (file *File, ok bool) {
+	file, ok = d.Files[name]
+	return
+}
+
+// DeleteFile deletes a file from the directory.
+// Returns an error if file not found.
+func (d *Dir) DeleteFile(name string) error {
+	_, ok := d.Files[name]
+	if !ok {
+		return ErrFileDoesNotExist{name}
+	}
+
+	delete(d.Files, name)
+
+	return nil
+}
+
+// Move moves the directory into destination.
+func (d *Dir) MoveDir(name string, destination *Dir) error {
+	dir, ok := d.Dirs[name]
+	if !ok {
+		return ErrDirDoesNotExist{name}
+	}
+
+	_, ok = destination.Find(name)
+	if ok {
+		return ErrDirExistsInDestination{name, destination.Name}
+	}
+
+	destination.Dirs[name] = dir
+	delete(d.Dirs, name)
+
+	dir.Parent = destination
+
+	return nil	
+}
+
+// MoveFile moves the file into destination
+func (d *Dir) MoveFile(name string, destination *Dir) error {
+	file, ok := d.Files[name]
+	if !ok {
+		return ErrFileDoesNotExist{name}
+	}
+
+	if _, ok := destination.FindFile(name); ok {
+		return ErrFileExistsInDestination{name, destination.Name}
+	}
+
+	destination.Files[name] = file
+	delete(d.Files, name)
+
+	file.Parent = destination
+
+	return nil
 }

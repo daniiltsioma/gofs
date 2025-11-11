@@ -3,12 +3,22 @@ package gofs
 
 import "fmt"
 
-type ErrFileExists struct {
-	Name string
-}
-
+type ErrFileExists struct {Name string}
 func (e ErrFileExists) Error() string {
 	return fmt.Sprintf("file %q already exists", e.Name)
+}
+
+type ErrFileDoesNotExist struct {Name string} 
+func (e ErrFileDoesNotExist) Error() string {
+	return fmt.Sprintf("file %s does not exist", e.Name)
+}
+
+type ErrFileExistsInDestination struct {
+	Name 	 string
+	DestName string
+}
+func (e ErrFileExistsInDestination) Error() string {
+	return fmt.Sprintf("file %q exists inside %s/", e.Name, e.DestName)
 }
 
 // File defines a file in the file system.
