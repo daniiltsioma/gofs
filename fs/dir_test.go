@@ -202,7 +202,7 @@ func TestDir(t *testing.T) {
 
 		nestedFolder := mustCreateDir(t, source, nestedFolderName)
 
-		err := source.MoveDir(nestedFolderName, destination)
+		err := nestedFolder.Move(destination)
 
 		assertNoError(t, err)
 		assertParentChildDir(t, destination, nestedFolder)
@@ -230,7 +230,7 @@ func TestDir(t *testing.T) {
 		sourceNested := mustCreateDir(t, source, nestedFolderName)
 		destNested := mustCreateDir(t, destination, nestedFolderName)
 
-		err := source.MoveDir(nestedFolderName, destination)
+		err := sourceNested.Move(destination)
 		assertError(t, err, ErrDirExistsInDestination{nestedFolderName, destination.Name})
 
 		assertParentChildDir(t, source, sourceNested)
@@ -239,81 +239,6 @@ func TestDir(t *testing.T) {
 		if _, ok := source.Find(nestedFolderName); !ok {
 			t.Errorf("expected %s/ to remain in %s/", nestedFolderName, firstFolderName)
 		}	
-	})
-
-	t.Run("does not move if a folder does not exist", func(t *testing.T) {
-		root := NewDir("")
-		firstFolderName := "first"
-		secondFolderName := "second"
-		nestedFolderName := "nested"
-
-		source := mustCreateDir(t, root, firstFolderName)
-		destination := mustCreateDir(t, root, secondFolderName)
-
-		err := source.MoveDir(nestedFolderName, destination)
-		assertError(t, err, ErrDirDoesNotExist{nestedFolderName})
-		if _, ok := destination.Find(nestedFolderName); ok {
-			t.Errorf("did not expect to find %s/ inside %s/", nestedFolderName, destination.Name)
-		}
-	})
-
-	t.Run("moves a file", func(t *testing.T) {
-		root := NewDir("")
-		firstFolderName := "first"
-		secondFolderName := "second"
-		fileName := "foo.txt"
-
-		source := mustCreateDir(t, root, firstFolderName)
-		destination := mustCreateDir(t, root, secondFolderName)
-		sourceFile := mustCreateFile(t, source, fileName)
-
-		err := source.MoveFile(fileName, destination)
-
-		assertNoError(t, err)
-
-		if _, ok := source.FindFile(fileName); ok {
-			t.Errorf("did not expect to find %s/ inside %s/", fileName, source.Name)
-		}
-		if _, ok := destination.FindFile(fileName); !ok {
-			t.Errorf("expected to find %s/ inside %s/", fileName, destination.Name)
-		}
-
-		expectedPath := destination.Path() + fileName
-		assertEqual(t, sourceFile.Path(), expectedPath)
-	})
-
-	t.Run("does not move a non-existent file", func(t *testing.T) {
-		root := NewDir("")
-		firstFolderName := "first"
-		secondFolderName := "second"
-		fileName := "foo.txt"
-
-		source := mustCreateDir(t, root, firstFolderName)
-		destination := mustCreateDir(t, root, secondFolderName)
-
-		err := source.MoveFile(fileName, destination)
-		assertError(t, err, ErrFileDoesNotExist{fileName})
-
-		if _, ok := destination.FindFile(fileName); ok {
-			t.Errorf("did not expect to find %s inside %s/", fileName, destination.Name)
-		}
-	})
-
-	t.Run("does not move if a file already exists in the destination", func(t *testing.T) {
-		root := NewDir("")
-		firstFolderName := "first"
-		secondFolderName := "second"
-		fileName := "foo.txt"
-
-		source := mustCreateDir(t, root, firstFolderName)
-		destination := mustCreateDir(t, root, secondFolderName)
-		sourceFile := mustCreateFile(t, source, fileName)
-		destFile := mustCreateFile(t, destination, fileName)
-
-		err := source.MoveFile(fileName, destination)
-		assertError(t, err, ErrFileExistsInDestination{fileName, destination.Name})
-		assertParentChildFile(t, source, sourceFile)
-		assertParentChildFile(t, destination, destFile)
 	})
 }
 

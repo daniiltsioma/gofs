@@ -43,3 +43,19 @@ func (f File) Path() string {
 	}
 	return f.Parent.Path() + f.Name
 }
+
+// Move moves file into destination.
+// Side effects in both source and destination Dirs.
+func (f *File) Move(destination *Dir) error {
+	if _, ok := destination.Files[f.Name]; ok {
+		return ErrFileExistsInDestination{f.Name, destination.Name}
+	}
+
+	destination.Files[f.Name] = f
+
+	delete(f.Parent.Files, f.Name)
+
+	f.Parent = destination
+
+	return nil
+}

@@ -145,40 +145,16 @@ func (d *Dir) DeleteFile(name string) error {
 }
 
 // Move moves the directory into destination.
-func (d *Dir) MoveDir(name string, destination *Dir) error {
-	dir, ok := d.Dirs[name]
-	if !ok {
-		return ErrDirDoesNotExist{name}
+func (d *Dir) Move(destination *Dir) error {
+	if _, ok := destination.Dirs[d.Name]; ok {
+		return ErrDirExistsInDestination{d.Name, destination.Name}
 	}
 
-	_, ok = destination.Find(name)
-	if ok {
-		return ErrDirExistsInDestination{name, destination.Name}
-	}
+	destination.Dirs[d.Name] = d
 
-	destination.Dirs[name] = dir
-	delete(d.Dirs, name)
+	delete(d.Parent.Dirs, d.Name)
 
-	dir.Parent = destination
+	d.Parent = destination
 
 	return nil	
-}
-
-// MoveFile moves the file into destination
-func (d *Dir) MoveFile(name string, destination *Dir) error {
-	file, ok := d.Files[name]
-	if !ok {
-		return ErrFileDoesNotExist{name}
-	}
-
-	if _, ok := destination.FindFile(name); ok {
-		return ErrFileExistsInDestination{name, destination.Name}
-	}
-
-	destination.Files[name] = file
-	delete(d.Files, name)
-
-	file.Parent = destination
-
-	return nil
 }
