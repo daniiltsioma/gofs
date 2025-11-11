@@ -5,45 +5,35 @@ import (
 	"fmt"
 )
 
-type ErrDirExists struct {
-	Name string
-}
-
+type ErrDirExists struct {Name string}
 func (e ErrDirExists) Error() string {
 	return fmt.Sprintf("directory %q already exists", e.Name)
+}
+
+type ErrDirDoesNotExist struct {Name string}
+func (e ErrDirDoesNotExist) Error() string {
+	return fmt.Sprintf("directory %q does not exist", e.Name)
+}
+
+type ErrDirNotEmpty struct {Name string}
+func (e ErrDirNotEmpty) Error() string {
+	return fmt.Sprintf("directory %q not empty", e.Name)
 }
 
 // Dir defines a directory in the file system.
 type Dir struct {
 	Name     string
 	Parent   *Dir
-	Dirs	 []*Dir
+	Dirs	 map[string]*Dir
 	Files	 []*File
 }
 
-// NewDir creates a new directory with a specified parent.
-// Parent might be nil.
-func NewDir(name string, parent *Dir) (*Dir, error) {
-	dir := Dir{
-		Name: name,
-		Parent: parent,
+// NewDir creates a new directory.
+func NewDir(name string) *Dir {
+	return &Dir{
+		Name: name, 
+		Dirs: map[string]*Dir{},
 	}
-
-	// check if folder with such name already exists
-	if parent != nil {
-		for _, dir := range parent.Dirs {
-			if dir.Name == name {
-				return nil, ErrDirExists{Name: name}
-			}
-		}
-	}
-
-	// add to parent's Dirs slice
-	if parent != nil {
-		parent.Dirs = append(parent.Dirs, &dir)
-	}
-
-	return &dir, nil
 }
 
 // Path returns the full path to the directory,
@@ -53,4 +43,56 @@ func (d Dir) Path() string {
 		return "/"
 	}
 	return d.Parent.Path() + d.Name + "/"
+}
+
+// CreateDir creates a child directory.
+// Returns an error if a sibling folder with such name already exists.
+func (d *Dir) CreateDir(name string) (*Dir, error) {
+	for _, dir := range d.Dirs {
+		if dir.Name == name {
+			return nil, ErrDirExists{name}
+		}
+	}
+
+	newDir := NewDir(name)
+	newDir.Parent = d
+
+	d.Dirs[name] = newDir
+	
+	return newDir, nil
+}
+
+func (d *Dir) Find(name string) (dir *Dir, ok bool) {
+	dir, ok = d.Dirs[name]
+	return
+}
+
+func (d *Dir) DeleteDir(name string) error {
+	dir, ok := d.Dirs[name]
+	if !ok {
+		return ErrDirDoesNotExist{name}
+	}
+
+	if len(dir.Dirs) > 0 || len(dir.Files) > 0 {
+		return ErrDirNotEmpty{name}
+	}
+
+	delete(d.Dirs, name)
+
+	return nil
+}
+
+func (d *Dir) DeleteRecursive(name string) error {
+	dir, ok := d.Dirs[name]
+	if !ok {
+		return ErrDirDoesNotExist{name}
+	}
+
+	for _, nestedDir := range dir.Dirs {
+		d.DeleteRecursive(nestedDir.Name)
+	}
+
+	delete(d.Dirs, name)
+	
+	return nil
 }

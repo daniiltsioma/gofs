@@ -1,7 +1,6 @@
 package main
 
 import (
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -15,11 +14,7 @@ type FileSystemServer struct {
 }
 
 func NewFileSystemServer() (*FileSystemServer, error) {
-	root, err := gofs.NewDir("/", nil)
-	if err != nil {
-		return nil, errors.New("failed to create root directory")
-	}
-	return &FileSystemServer{root}, nil
+	return &FileSystemServer{gofs.NewDir("")}, nil
 }
 
 func (f *FileSystemServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -84,7 +79,7 @@ func (f *FileSystemServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 
-			dir, err := gofs.NewDir(partName, parent)
+			dir, err := parent.CreateDir(partName)
 			if err != nil {
 				w.WriteHeader(http.StatusBadRequest)
 				io.WriteString(w, fmt.Sprintf("failed to create folder %s: %v", path, err))

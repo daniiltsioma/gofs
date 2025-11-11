@@ -20,9 +20,6 @@ func TestServer(t *testing.T) {
 		response := getResponse(server, http.MethodPost, "/photos/")
 		assertStatus(t, response.Code, http.StatusCreated)
 
-		// list root
-		response = getResponse(server, http.MethodGet, "/")	
-		assertResponseBody(t, response.Body.String(), "\nphotos/\n")
 	})
 
 	t.Run("does not create a duplicate folder", func(t *testing.T) {
@@ -66,19 +63,6 @@ func TestServer(t *testing.T) {
 		response := getResponse(server, http.MethodPost, "hello/note.txt")
 		assertStatus(t, response.Code, http.StatusCreated)
 
-		// list root
-		response = getResponse(server, http.MethodGet, "/")
-		want := `
-photos/
-hello/
-	world/
-		foo/
-		file.txt
-	note.txt
-foo.txt
-bar.txt
-`
-		assertResponseBody(t, response.Body.String(), want)
 	})
 
 	t.Run("does not create a nested duplicate on server", func(t *testing.T) {

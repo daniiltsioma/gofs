@@ -12,12 +12,12 @@ func check(err error) {
 
 func main() {
 	// Root folder
-	dir, _ := gofs.NewDir("", nil)
+	root := gofs.NewDir("")
 
 	// Docs
-	docs, err := gofs.NewDir("docs", dir); check(err)
-	docs2024, err := gofs.NewDir("2024", docs); check(err)
-	docs2025, err := gofs.NewDir("2025", docs); check(err)
+	docs, err := root.CreateDir("docs"); check(err)
+	docs2024, err := docs.CreateDir("2024"); check(err)
+	docs2025, err := docs.CreateDir("2025"); check(err)
 	_, err = gofs.NewFile("essay.txt", docs2024); check(err)
 	_, err = gofs.NewFile("contract.pdf", docs2024); check(err)
 	_, err = gofs.NewFile("diploma.pdf", docs2025); check(err)
@@ -25,12 +25,9 @@ func main() {
 	// this error checking is pissing me off...
 
 	// Temp
-	_, err = gofs.NewDir("temp", dir); check(err)
+	_, err = root.CreateDir("temp"); check(err)
 
 	// Images
-	images, err := gofs.NewDir("images", dir); check(err)
+	images, err := root.CreateDir("images"); check(err)
 	_, err = gofs.NewFile("family.png", images); check(err)
-
-	// index file
-	_, err = gofs.NewFile("index.html", dir); check(err)
 }

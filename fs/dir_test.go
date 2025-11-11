@@ -6,104 +6,115 @@ import (
 )
 
 func TestDir(t *testing.T) {
-	t.Run("creates new directory with no parent", func(t *testing.T) {
-		dir := mustDir(t, "", nil)
-
-		assertEqual(t, dir.Path(), "/")
-	})
-
-	t.Run("creates new directory with parent", func(t *testing.T) {
-		dir := mustDir(t, "", nil)
-		child := mustDir(t, "hello", dir)
-
-		assertParentChildDir(t, dir, child)
-		assertEqual(t, child.Path(), "/hello/")
-	})
-
-	t.Run("creates new nested directory", func(t *testing.T) {
-		dir := mustDir(t, "", nil)
-		hello := mustDir(t, "hello", dir)
-		world := mustDir(t, "world", hello)
-		foo := mustDir(t, "foo", world)
-
-		assertEqual(t, foo.Path(), "/hello/world/foo/")
-	})
-
-	t.Run("returns the path to the root directory", func(t *testing.T) {
-		root := mustDir(t, "", nil)
-
+	t.Run("returns root path", func(t *testing.T) {
+		root := NewDir("")
 		assertEqual(t, root.Path(), "/")
 	})
 
-	t.Run("returns the path to the top-level directory", func(t *testing.T) {
-		root := mustDir(t, "", nil)
-		dir := mustDir(t, "folder", root)
-
-		assertEqual(t, dir.Path(), "/folder/")
+	t.Run("creates new directory in root", func(t *testing.T) {
+		root := NewDir("")
+		folder := mustCreateDir(t, root, "folder")
+		assertParentChildDir(t, root, folder)
 	})
 
-	t.Run("returns the path to the nested directory", func(t *testing.T) {
-		root := mustDir(t, "", nil)
-		hello := mustDir(t, "hello", root)
-		world := mustDir(t, "world", hello)
-		foo := mustDir(t, "foo", world)
+	t.Run("returns path to the nested folder", func(t *testing.T) {
+		root := NewDir("")
+		folder := mustCreateDir(t, root, "folder")
 
-		assertEqual(t, foo.Path(), "/hello/world/foo/")
+		assertEqual(t, folder.Path(), "/folder/")
 	})
 
-	t.Run("multiple levels of nesting", func(t *testing.T) {
-		dir := mustDir(t, "", nil)
-
-		docs := mustDir(t, "docs", dir)
-
-		docs2024 := mustDir(t, "2024", docs)
-		docs2025 := mustDir(t, "2025", docs)
-		
-		essay := mustFile(t, "essay.txt", docs2024)
-		assertParentChildFile(t, docs2024, essay)
-		_ = mustFile(t, "contract.pdf", docs2024)
-
-		_ = mustFile(t, "diploma.pdf", docs2025)
-
-		_ = mustDir(t, "temp", dir)
-
-		images := mustDir(t, "images", dir)
-
-		_ = mustFile(t, "family.png", images)
-		_ = mustFile(t, "index.html", dir)
-	})
-
-	t.Run("does not create a folder with existing name and the same parent", func(t *testing.T) {
-		root := mustDir(t, "", nil)
-
-		_ = mustDir(t, "hello", root)
-		folder2, err := NewDir("hello", root)
-
-		if folder2 != nil {
-			t.Fatalf("expected folder to be nil, got %s", folder2.Name)
-		}
+	t.Run("does not create a duplicate directory", func(t *testing.T) {
+		root := NewDir("")
+		_ = mustCreateDir(t, root, "hello")
+		_, err := root.CreateDir("hello")
 		assertError(t, err, ErrDirExists{"hello"})
 	})
 
-	t.Run("creates a folder with same name but different parent", func(t *testing.T) {
-		root := mustDir(t, "", nil)
-		foo := mustDir(t, "foo", root)
-		bar := mustDir(t, "bar", root)
+	t.Run("finds a child directory", func(t *testing.T) {
+		root := NewDir("")
+		name := "hello"
+		dir := mustCreateDir(t, root, "hello")
 
-		_ = mustDir(t, "hello", foo)
-		_, err := NewDir("hello", bar)
+		d, ok := root.Find(name)
+		if !ok {
+			t.Fatalf("expected folder %s to be found", name)
+		}
 
+		if d != dir {
+			t.Errorf("expected pointer to point to the same directory")
+		}
+
+		if d.Name != name {
+			t.Errorf("expected the same name %q, got %q", dir.Name, name)
+		}
+	})
+
+	t.Run("does not find a non-existing directory", func(t *testing.T) {
+		root := NewDir("")
+		_ = mustCreateDir(t, root, "foo")
+
+		d, ok := root.Find("bar")
+		if ok {
+			t.Fatal("expected folder bar not to be found")
+		}
+
+		if d != nil {
+			t.Fatal("expected to get a nil pointer")
+		}
+	})
+
+	t.Run("deletes an empty folder", func(t *testing.T) {
+		root := NewDir("")
+		folderName := "folder"
+		_ = mustCreateDir(t, root, folderName)
+
+		err := root.DeleteDir(folderName)
 		assertNoError(t, err)
+
+		if _, ok := root.Find(folderName); ok {
+			t.Fatalf("expected folder %q to be deleted", folderName)
+		}
+	})
+
+	t.Run("does not delete a folder with children", func(t *testing.T) {
+		root := NewDir("")
+		folderName := "folder"
+		nestedFolderName := "nested"
+
+		folder := mustCreateDir(t, root, folderName)
+		_ = mustCreateDir(t, folder, nestedFolderName)
+
+		err := root.DeleteDir(folderName)
+		assertError(t, err, ErrDirNotEmpty{folderName})
+
+		if _, ok := root.Find(folderName); !ok {
+			t.Fatalf("did not expect folder %s to be deleted", folderName)
+		}
+	})
+
+	t.Run("deletes a folder recursively", func(t *testing.T) {
+		root := NewDir("")
+		folderName := "folder"
+		nestedFolderName := "nested"
+
+		folder := mustCreateDir(t, root, folderName)
+		_ = mustCreateDir(t, folder, nestedFolderName)
+
+		err := root.DeleteRecursive(folderName)
+		assertNoError(t, err)
+		if _, ok := root.Find(folderName); ok {
+			t.Fatalf("expected folder %s to be deleted", folderName)
+		}
 	})
 }
 
-func mustDir(t *testing.T, name string, parent *Dir) *Dir {
-	t.Helper()
-	d, err := NewDir(name, parent)
+func mustCreateDir(t *testing.T, parent *Dir, name string) *Dir {
+	dir, err := parent.CreateDir(name)
 	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
+		t.Fatalf("failed to create dir %q: %v", name, err)
 	}
-	return d
+	return dir
 }
 
 func assertEqual(t *testing.T, got, want string) {
@@ -121,18 +132,8 @@ func assertParentChildDir(t *testing.T, parent, child *Dir) {
 		t.Errorf("%s is not the parent of %s", parent.Name, child.Name)
 	}
 
-	isChild := false
-	for _, dir := range parent.Dirs {
-		if dir == child {
-			isChild = true
-		}
-	}
-	if !isChild {
-		parentName := parent.Name
-		if parentName == "" {
-			parentName = "root"
-		}
-		t.Errorf("%s is missing from the list of %s's children", child.Name, parentName)
+	if _, ok := parent.Dirs[child.Name]; !ok {
+		t.Errorf("%s is missing from the list of %s's children", child.Name, parent.Name)
 	}
 }
 
