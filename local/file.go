@@ -61,7 +61,7 @@ func (f File) Path() string {
 // Side effects in both source and destination Dirs.
 func (f *File) Move(destination *Dir) error {
 	if _, ok := destination.Files[f.Name]; ok {
-		return ErrFileExistsInDestination{f.Name, destination.Name}
+		return ErrFileExistsInDestination{f.Name, destination.Name()}
 	}
 
 	destination.Files[f.Name] = f

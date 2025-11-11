@@ -30,7 +30,7 @@ func (e ErrDirExistsInDestination) Error() string {
 
 // Dir defines a directory in the file system.
 type Dir struct {
-	Name     string
+	name     string
 	Parent   *Dir
 	Dirs	 map[string]*Dir
 	Files	 map[string]*File
@@ -39,10 +39,15 @@ type Dir struct {
 // NewDir creates a new directory.
 func NewDir(name string) *Dir {
 	return &Dir{
-		Name: name, 
+		name: name, 
 		Dirs: map[string]*Dir{},
 		Files: map[string]*File{},
 	}
+}
+
+// Name returns the name of the directory.
+func (d Dir) Name() string {
+	return d.name
 }
 
 // Path returns the full path to the directory,
@@ -51,7 +56,7 @@ func (d Dir) Path() string {
 	if d.Parent == nil {
 		return "/"
 	}
-	return d.Parent.Path() + d.Name + "/"
+	return d.Parent.Path() + d.name + "/"
 }
 
 // Size returns the size of the folder, calculated on-demand.
@@ -73,7 +78,7 @@ func (d Dir) Size() int {
 // Returns an error if a sibling folder with such name already exists.
 func (d *Dir) CreateDir(name string) (*Dir, error) {
 	for _, dir := range d.Dirs {
-		if dir.Name == name {
+		if dir.Name() == name {
 			return nil, ErrDirExists{name}
 		}
 	}
@@ -116,7 +121,7 @@ func (d *Dir) DeleteRecursive(name string) error {
 	}
 
 	for _, nestedDir := range dir.Dirs {
-		d.DeleteRecursive(nestedDir.Name)
+		d.DeleteRecursive(nestedDir.Name())
 	}
 
 	delete(d.Dirs, name)
@@ -161,13 +166,13 @@ func (d *Dir) DeleteFile(name string) error {
 
 // Move moves the directory into destination.
 func (d *Dir) Move(destination *Dir) error {
-	if _, ok := destination.Dirs[d.Name]; ok {
-		return ErrDirExistsInDestination{d.Name, destination.Name}
+	if _, ok := destination.Dirs[d.name]; ok {
+		return ErrDirExistsInDestination{d.name, destination.Name()}
 	}
 
-	destination.Dirs[d.Name] = d
+	destination.Dirs[d.name] = d
 
-	delete(d.Parent.Dirs, d.Name)
+	delete(d.Parent.Dirs, d.name)
 
 	d.Parent = destination
 

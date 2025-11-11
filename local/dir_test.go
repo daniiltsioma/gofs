@@ -45,7 +45,7 @@ func TestDir(t *testing.T) {
 			t.Errorf("expected pointer to point to the same directory")
 		}
 
-		if d.Name != name {
+		if d.Name() != name {
 			t.Errorf("expected the same name %q, got %q", dir.Name, name)
 		}
 	})
@@ -231,7 +231,7 @@ func TestDir(t *testing.T) {
 		destNested := mustCreateDir(t, destination, nestedFolderName)
 
 		err := sourceNested.Move(destination)
-		assertError(t, err, ErrDirExistsInDestination{nestedFolderName, destination.Name})
+		assertError(t, err, ErrDirExistsInDestination{nestedFolderName, destination.Name()})
 
 		assertParentChildDir(t, source, sourceNested)
 		assertParentChildDir(t, destination, destNested)		
@@ -305,7 +305,7 @@ func assertParentChildDir(t *testing.T, parent, child *Dir) {
 		t.Errorf("%s is not the parent of %s", parent.Name, child.Name)
 	}
 
-	if _, ok := parent.Dirs[child.Name]; !ok {
+	if _, ok := parent.Dirs[child.Name()]; !ok {
 		t.Errorf("%s is missing from the list of %s's children", child.Name, parent.Name)
 	}
 }

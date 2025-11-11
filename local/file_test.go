@@ -46,7 +46,7 @@ func TestFile(t *testing.T) {
 		destFile := mustCreateFile(t, destination, fileName)
 
 		err := sourceFile.Move(destination)
-		assertError(t, err, ErrFileExistsInDestination{fileName, destination.Name})
+		assertError(t, err, ErrFileExistsInDestination{fileName, destination.Name()})
 		assertParentChildFile(t, source, sourceFile)
 		assertParentChildFile(t, destination, destFile)
 	})

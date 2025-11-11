@@ -1,7 +1,7 @@
 package main
 
 import (
-	gofs "github.com/daniiltsioma/gofs/fs"
+	local "github.com/daniiltsioma/gofs/local"
 )
 
 func check(err error) {
@@ -12,7 +12,7 @@ func check(err error) {
 
 func main() {
 	// Root folder
-	root := gofs.NewDir("")
+	root := local.NewDir("")
 
 	// Docs
 	docs, err := root.CreateDir("docs"); check(err)
