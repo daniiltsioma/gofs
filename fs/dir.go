@@ -25,7 +25,7 @@ type Dir struct {
 	Name     string
 	Parent   *Dir
 	Dirs	 map[string]*Dir
-	Files	 []*File
+	Files	 map[string]*File
 }
 
 // NewDir creates a new directory.
@@ -33,6 +33,7 @@ func NewDir(name string) *Dir {
 	return &Dir{
 		Name: name, 
 		Dirs: map[string]*Dir{},
+		Files: map[string]*File{},
 	}
 }
 
@@ -95,4 +96,18 @@ func (d *Dir) DeleteRecursive(name string) error {
 	delete(d.Dirs, name)
 	
 	return nil
+}
+
+// CreateFile creates a file in the directory.
+func (d *Dir) CreateFile(name string) (file *File, err error) {
+	for _, f := range d.Files {
+		if f.Name == name {
+			return nil, ErrFileExists{name}
+		}
+	}
+
+	file = NewFile(name)
+	d.Files[name] = file
+
+	return file, nil
 }

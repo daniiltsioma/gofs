@@ -18,9 +18,9 @@ func main() {
 	docs, err := root.CreateDir("docs"); check(err)
 	docs2024, err := docs.CreateDir("2024"); check(err)
 	docs2025, err := docs.CreateDir("2025"); check(err)
-	_, err = gofs.NewFile("essay.txt", docs2024); check(err)
-	_, err = gofs.NewFile("contract.pdf", docs2024); check(err)
-	_, err = gofs.NewFile("diploma.pdf", docs2025); check(err)
+	_, err = docs2024.CreateFile("essay.txt"); check(err)
+	_, err = docs2024.CreateFile("contract.pdf"); check(err)
+	_, err = docs2025.CreateFile("diploma.pdf"); check(err)
 
 	// this error checking is pissing me off...
 
@@ -29,5 +29,5 @@ func main() {
 
 	// Images
 	images, err := root.CreateDir("images"); check(err)
-	_, err = gofs.NewFile("family.png", images); check(err)
+	_, err = images.CreateFile("family.png"); check(err)
 }

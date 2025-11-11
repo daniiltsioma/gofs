@@ -68,7 +68,7 @@ func (f *FileSystemServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			if i == len(parts) - 1 {
 				// check if creating a file
 				if !isDir {
-					_, err := gofs.NewFile(partName, parent)
+					_, err := parent.CreateFile(partName)
 					if err != nil {
 						w.WriteHeader(http.StatusBadRequest)
 						io.WriteString(w, fmt.Sprintf("failed to create file %s: %v", path, err))

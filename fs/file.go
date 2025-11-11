@@ -19,29 +19,10 @@ type File struct {
 
 
 // NewFile creates a new file.
-// If parent is specified, the file is placed in a folder.
-func NewFile(name string, parent *Dir) (*File, error) {
-	file := File{
+func NewFile(name string) *File {
+	return &File{
 		Name: name,
-		Parent: parent,
 	}
-
-	// check if file with such name already exists
-	// under the same parent
-	if parent != nil {
-		for _, file := range parent.Files {
-			if file.Name == name {
-				return nil, ErrFileExists{Name: name}
-			}
-		}
-	}
-
-	// add to parent's Files slice
-	if parent != nil {
-		parent.Files = append(parent.Files, &file)
-	}
-
-	return &file, nil
 }
 
 // Path returns the full path to the file,

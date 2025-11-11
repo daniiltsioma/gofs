@@ -107,14 +107,43 @@ func TestDir(t *testing.T) {
 			t.Fatalf("expected folder %s to be deleted", folderName)
 		}
 	})
+
+	t.Run("creates a file in the folder", func(t *testing.T)  {
+		root := NewDir("")
+		fileName := "file.txt"
+		_, err := root.CreateFile(fileName)
+		if err != nil {
+			t.Fatalf("failed to create file %s: %v", fileName, err)
+		}
+	})
+
+	t.Run("does not create duplicate file", func(t *testing.T) {
+		root := NewDir("")
+		fileName := "file.txt"
+		_ = mustCreateFile(t, root, fileName)
+		_, err := root.CreateFile(fileName)
+		assertError(t, err, ErrFileExists{fileName})
+	})
 }
 
 func mustCreateDir(t *testing.T, parent *Dir, name string) *Dir {
+	t.Helper()
+
 	dir, err := parent.CreateDir(name)
 	if err != nil {
 		t.Fatalf("failed to create dir %q: %v", name, err)
 	}
 	return dir
+}
+
+func mustCreateFile(t *testing.T, parent *Dir, name string) *File {
+	t.Helper()
+
+	file, err := parent.CreateFile(name)
+	if err != nil {
+		t.Fatalf("failed to create dir %q: %v", name, err)
+	}
+	return file
 }
 
 func assertEqual(t *testing.T, got, want string) {
