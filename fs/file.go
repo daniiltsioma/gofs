@@ -25,14 +25,27 @@ func (e ErrFileExistsInDestination) Error() string {
 type File struct {
 	Name   string
 	Parent *Dir
+
+	size   int
 }
 
 
 // NewFile creates a new file.
-func NewFile(name string) *File {
+func NewFile(name string, size int) *File {
 	return &File{
 		Name: name,
+		size: size,
 	}
+}
+
+// Size returns the size of the file.
+func (f File) Size() int {
+	return f.size
+}
+
+// SetSize sets the size of the file.
+func (f *File) SetSize(size int) {
+	f.size = size
 }
 
 // Path returns the full path to the file,

@@ -240,6 +240,34 @@ func TestDir(t *testing.T) {
 			t.Errorf("expected %s/ to remain in %s/", nestedFolderName, firstFolderName)
 		}	
 	})
+
+	t.Run("empty directory has size 0", func(t *testing.T) {
+		root := NewDir("")
+		
+		got := root.Size()
+		want := 0
+
+		if got != want {
+			t.Errorf("wrong size, got %d want %d", got, want)
+		}
+	})
+
+	t.Run("calculates the size", func(t *testing.T) {
+		root := NewDir("")
+		file := mustCreateFile(t, root, "foo.txt")
+		file.SetSize(10)
+		
+		nested := mustCreateDir(t, root, "nested")
+		nestedFile := mustCreateFile(t, nested, "bar.txt")
+		nestedFile.SetSize(5)
+
+		got := root.Size()
+		want := 15
+
+		if got != want {
+			t.Errorf("wrong size, got %d want %d", got, want)
+		}
+	})
 }
 
 func mustCreateDir(t *testing.T, parent *Dir, name string) *Dir {

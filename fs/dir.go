@@ -54,6 +54,21 @@ func (d Dir) Path() string {
 	return d.Parent.Path() + d.Name + "/"
 }
 
+// Size returns the size of the folder, calculated on-demand.
+func (d Dir) Size() int {
+	size := 0
+
+	for _, dir := range d.Dirs {
+		size += dir.Size()
+	}
+
+	for _, f := range d.Files {
+		size += f.Size()
+	}
+
+	return size
+}
+
 // CreateDir creates a child directory.
 // Returns an error if a sibling folder with such name already exists.
 func (d *Dir) CreateDir(name string) (*Dir, error) {
@@ -117,7 +132,7 @@ func (d *Dir) CreateFile(name string) (file *File, err error) {
 		}
 	}
 
-	file = NewFile(name)
+	file = NewFile(name, 10)
 	d.Files[name] = file
 
 	file.Parent = d
