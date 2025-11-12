@@ -180,6 +180,58 @@ func TestDriveFS(t *testing.T) {
 			t.Errorf("expected to have 0 files, got %d", len(srv.files))
 		}
 	})
+
+	t.Run("creates a file", func(t *testing.T) {
+		srv, _, root := initFS()
+
+		folderName := "folder"
+		fileName := "foo.txt"
+
+		folder := mustCreateDir(t, root, folderName)
+		file, err := folder.CreateFile(fileName)
+		assertNoError(t, err)
+
+		if file.parent != folder {
+			t.Errorf("%s/ is not the parent of %s", folder.name, file.name)
+		}
+		if _, ok := folder.files[file.name]; !ok {
+			t.Errorf("%s is not a child of %s/", file.name, folder.name)
+		}
+		if len(srv.files) != 2 {
+			t.Errorf("expected to have 2 files on server, got %d", len(srv.files))
+		}
+		driveFile, ok := srv.files[file.id]
+		if !ok {
+			t.Errorf("file not found on server")
+		}
+		if len(driveFile.Parents) == 0 {
+			t.Fatalf("drive file got no parents")
+		}
+		if driveFile.Parents[0] != folder.Id {
+			t.Errorf("wrong parent of drive file, got %s want %s", driveFile.Parents[0], folder.Id)
+		}
+	})
+
+	t.Run("does not create a duplicate file", func(t *testing.T) {
+		srv, _, root := initFS()
+
+		folderName := "folder"
+		fileName := "foo.txt"
+
+		folder := mustCreateDir(t, root, folderName)
+		_ = mustCreateFile(t, folder, fileName)
+		_, err := folder.CreateFile(fileName)
+
+		if err == nil {
+			t.Errorf("expected error but got none")
+		}
+		if len(folder.files) != 1 {
+			t.Errorf("expected folder to have 1 file, got %d", len(folder.files))
+		}
+		if len(srv.files) != 2 {
+			t.Errorf("expected server to have 2 files, got %d", len(srv.files))
+		}
+	})
 }
 
 func initFS() (srv *StubDriveService, fs *DriveFS, root *DriveDir) {
@@ -197,6 +249,16 @@ func mustCreateDir(t *testing.T, parent *DriveDir, name string) *DriveDir {
 		t.Fatalf("error creating directory %s: %v", name, err)
 	}
 	return dir
+}
+
+func mustCreateFile(t *testing.T, parent *DriveDir, name string) *DriveFile {
+	t.Helper()
+	
+	file, err := parent.CreateFile(name)
+	if err != nil {
+		t.Fatalf("error creating file %s: %v", name, err)
+	}
+	return file
 }
 
 func assertEqual(t *testing.T, got, want string) {

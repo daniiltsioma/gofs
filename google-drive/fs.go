@@ -109,8 +109,44 @@ func (d *DriveDir) Delete() error {
 	return nil
 }
 
+// NewDriveFile creates an instance of DriveFile.
+func NewDriveFile(name string) *DriveFile {
+	return &DriveFile{
+		name: name,
+	}
+}
+
+// CreateFile creates a file inside the directory.
+func (d *DriveDir) CreateFile(name string) (*DriveFile, error) {
+	if _, ok := d.files[name]; ok {
+		return nil, fmt.Errorf("file %s exists", name)
+	}
+
+	file := NewDriveFile(name)
+
+	file.parent = d
+	d.files[name] = file
+	
+	file.srv = d.srv
+	
+	fileData := &drive.File{
+		Name: file.name,
+		MimeType: textMimeType,
+		Parents: []string{d.Id},
+	}
+	driveFile, err := file.srv.CreateFile(fileData)
+	if err != nil {
+		return nil, fmt.Errorf("error creating file %s: %v", file.name, err)
+	}
+	file.id = driveFile.Id
+
+	return file, nil
+}
+
 type DriveFile struct {
 	srv  DriveService
-	name string
-	size int64
+	id   string
+
+	name   string
+	parent *DriveDir
 }
