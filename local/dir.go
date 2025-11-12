@@ -31,17 +31,17 @@ func (e ErrDirExistsInDestination) Error() string {
 // Dir defines a directory in the file system.
 type Dir struct {
 	name     string
-	Parent   *Dir
-	Dirs	 map[string]*Dir
-	Files	 map[string]*File
+	parent   *Dir
+	dirs	 map[string]*Dir
+	files	 map[string]*File
 }
 
 // NewDir creates a new directory.
 func NewDir(name string) *Dir {
 	return &Dir{
 		name: name, 
-		Dirs: map[string]*Dir{},
-		Files: map[string]*File{},
+		dirs: map[string]*Dir{},
+		files: map[string]*File{},
 	}
 }
 
@@ -53,21 +53,21 @@ func (d Dir) Name() string {
 // Path returns the full path to the directory,
 // relative to the root node.
 func (d Dir) Path() string {
-	if d.Parent == nil {
+	if d.parent == nil {
 		return "/"
 	}
-	return d.Parent.Path() + d.name + "/"
+	return d.parent.Path() + d.name + "/"
 }
 
 // Size returns the size of the folder, calculated on-demand.
 func (d Dir) Size() int {
 	size := 0
 
-	for _, dir := range d.Dirs {
+	for _, dir := range d.dirs {
 		size += dir.Size()
 	}
 
-	for _, f := range d.Files {
+	for _, f := range d.files {
 		size += f.Size()
 	}
 
@@ -77,104 +77,104 @@ func (d Dir) Size() int {
 // CreateDir creates a child directory.
 // Returns an error if a sibling folder with such name already exists.
 func (d *Dir) CreateDir(name string) (*Dir, error) {
-	for _, dir := range d.Dirs {
+	for _, dir := range d.dirs {
 		if dir.Name() == name {
 			return nil, ErrDirExists{name}
 		}
 	}
 
 	newDir := NewDir(name)
-	newDir.Parent = d
+	newDir.parent = d
 
-	d.Dirs[name] = newDir
+	d.dirs[name] = newDir
 	
 	return newDir, nil
 }
 
 // Find finds a directory (shallow).
 func (d *Dir) Find(name string) (dir *Dir, ok bool) {
-	dir, ok = d.Dirs[name]
+	dir, ok = d.dirs[name]
 	return
 }
 
 // DeleteDir deletes an empty directory.
 func (d *Dir) DeleteDir(name string) error {
-	dir, ok := d.Dirs[name]
+	dir, ok := d.dirs[name]
 	if !ok {
 		return ErrDirDoesNotExist{name}
 	}
 
-	if len(dir.Dirs) > 0 || len(dir.Files) > 0 {
+	if len(dir.dirs) > 0 || len(dir.files) > 0 {
 		return ErrDirNotEmpty{name}
 	}
 
-	delete(d.Dirs, name)
+	delete(d.dirs, name)
 
 	return nil
 }
 
 // DeleteRecursive deletes directory and all its contents.
 func (d *Dir) DeleteRecursive(name string) error {
-	dir, ok := d.Dirs[name]
+	dir, ok := d.dirs[name]
 	if !ok {
 		return ErrDirDoesNotExist{name}
 	}
 
-	for _, nestedDir := range dir.Dirs {
+	for _, nestedDir := range dir.dirs {
 		d.DeleteRecursive(nestedDir.Name())
 	}
 
-	delete(d.Dirs, name)
+	delete(d.dirs, name)
 	
 	return nil
 }
 
 // CreateFile creates a file in the directory.
 func (d *Dir) CreateFile(name string) (file *File, err error) {
-	for _, f := range d.Files {
-		if f.Name == name {
+	for _, f := range d.files {
+		if f.name == name {
 			return nil, ErrFileExists{name}
 		}
 	}
 
 	file = NewFile(name, 10)
-	d.Files[name] = file
+	d.files[name] = file
 
-	file.Parent = d
+	file.parent = d
 
 	return file, nil
 }
 
 // FindFile finds a fild by exact match in the name.
 func (d *Dir) FindFile(name string) (file *File, ok bool) {
-	file, ok = d.Files[name]
+	file, ok = d.files[name]
 	return
 }
 
 // DeleteFile deletes a file from the directory.
 // Returns an error if file not found.
 func (d *Dir) DeleteFile(name string) error {
-	_, ok := d.Files[name]
+	_, ok := d.files[name]
 	if !ok {
 		return ErrFileDoesNotExist{name}
 	}
 
-	delete(d.Files, name)
+	delete(d.files, name)
 
 	return nil
 }
 
 // Move moves the directory into destination.
 func (d *Dir) Move(destination *Dir) error {
-	if _, ok := destination.Dirs[d.name]; ok {
+	if _, ok := destination.dirs[d.name]; ok {
 		return ErrDirExistsInDestination{d.name, destination.Name()}
 	}
 
-	destination.Dirs[d.name] = d
+	destination.dirs[d.name] = d
 
-	delete(d.Parent.Dirs, d.name)
+	delete(d.parent.dirs, d.name)
 
-	d.Parent = destination
+	d.parent = destination
 
 	return nil	
 }

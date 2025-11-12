@@ -23,8 +23,8 @@ func (e ErrFileExistsInDestination) Error() string {
 
 // File defines a file in the file system.
 type File struct {
-	Name   string
-	Parent *Dir
+	name   string
+	parent *Dir
 
 	size   int
 }
@@ -33,9 +33,14 @@ type File struct {
 // NewFile creates a new file.
 func NewFile(name string, size int) *File {
 	return &File{
-		Name: name,
+		name: name,
 		size: size,
 	}
+}
+
+// Name returns the name of the file.
+func (f File) Name() string {
+	return f.name
 }
 
 // Size returns the size of the file.
@@ -51,24 +56,24 @@ func (f *File) SetSize(size int) {
 // Path returns the full path to the file,
 // relative to the root node.
 func (f File) Path() string {
-	if f.Parent == nil {
-		return f.Name
+	if f.parent == nil {
+		return f.name
 	}
-	return f.Parent.Path() + f.Name
+	return f.parent.Path() + f.name
 }
 
 // Move moves file into destination.
 // Side effects in both source and destination Dirs.
 func (f *File) Move(destination *Dir) error {
-	if _, ok := destination.Files[f.Name]; ok {
-		return ErrFileExistsInDestination{f.Name, destination.Name()}
+	if _, ok := destination.files[f.name]; ok {
+		return ErrFileExistsInDestination{f.name, destination.Name()}
 	}
 
-	destination.Files[f.Name] = f
+	destination.files[f.name] = f
 
-	delete(f.Parent.Files, f.Name)
+	delete(f.parent.files, f.name)
 
-	f.Parent = destination
+	f.parent = destination
 
 	return nil
 }

@@ -24,10 +24,10 @@ func TestFile(t *testing.T) {
 		assertNoError(t, err)
 
 		if _, ok := source.FindFile(fileName); ok {
-			t.Errorf("did not expect to find %s/ inside %s/", fileName, source.Name)
+			t.Errorf("did not expect to find %s/ inside %s/", fileName, source.Name())
 		}
 		if _, ok := destination.FindFile(fileName); !ok {
-			t.Errorf("expected to find %s/ inside %s/", fileName, destination.Name)
+			t.Errorf("expected to find %s/ inside %s/", fileName, destination.Name())
 		}
 
 		expectedPath := destination.Path() + fileName

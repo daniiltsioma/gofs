@@ -46,7 +46,7 @@ func TestDir(t *testing.T) {
 		}
 
 		if d.Name() != name {
-			t.Errorf("expected the same name %q, got %q", dir.Name, name)
+			t.Errorf("expected the same name %q, got %q", dir.Name(), name)
 		}
 	})
 
@@ -137,8 +137,8 @@ func TestDir(t *testing.T) {
 			t.Errorf("expected to find %q", fileName)
 		}
 
-		if foundFile.Name != fileName {
-			t.Errorf("expected file name %q got %q", fileName, file.Name)
+		if foundFile.Name() != fileName {
+			t.Errorf("expected file name %q got %q", fileName, file.Name())
 		}
 
 		if file != foundFile {
@@ -208,10 +208,10 @@ func TestDir(t *testing.T) {
 		assertParentChildDir(t, destination, nestedFolder)
 
 		if _, ok := source.Find(nestedFolderName); ok {
-			t.Errorf("did not expect to find %s/ inside %s/", nestedFolderName, source.Name)
+			t.Errorf("did not expect to find %s/ inside %s/", nestedFolderName, source.Name())
 		}
 		if _, ok := destination.Find(nestedFolderName); !ok {
-			t.Errorf("expected to find %s/ inside %s/", nestedFolderName, destination.Name)
+			t.Errorf("expected to find %s/ inside %s/", nestedFolderName, destination.Name())
 		}
 
 		expectedPath := destination.Path() + nestedFolderName + "/"
@@ -301,24 +301,24 @@ func assertEqual(t *testing.T, got, want string) {
 func assertParentChildDir(t *testing.T, parent, child *Dir) {
 	t.Helper()
 
-	if child.Parent != parent {
-		t.Errorf("%s is not the parent of %s", parent.Name, child.Name)
+	if child.parent != parent {
+		t.Errorf("%s is not the parent of %s", parent.Name(), child.Name())
 	}
 
-	if _, ok := parent.Dirs[child.Name()]; !ok {
-		t.Errorf("%s is missing from the list of %s's children", child.Name, parent.Name)
+	if _, ok := parent.dirs[child.Name()]; !ok {
+		t.Errorf("%s is missing from the list of %s's children", child.Name(), parent.Name())
 	}
 }
 
 func assertParentChildFile(t *testing.T, parent *Dir, child *File) {
 	t.Helper()
 
-	if child.Parent != parent {
-		t.Errorf("%s is not the parent of %s", parent.Name, child.Name)
+	if child.parent != parent {
+		t.Errorf("%s is not the parent of %s", parent.Name(), child.Name())
 	}
 
-	if _, ok := parent.Files[child.Name]; !ok {
-		t.Errorf("%s is missing from the list of %s's files", child.Name, parent.Name)
+	if _, ok := parent.files[child.Name()]; !ok {
+		t.Errorf("%s is missing from the list of %s's files", child.Name(), parent.Name())
 	}
 }
 
