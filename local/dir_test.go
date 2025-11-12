@@ -1,4 +1,4 @@
-package gofs
+package local
 
 import (
 	"errors"

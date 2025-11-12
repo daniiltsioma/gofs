@@ -1,5 +1,4 @@
-// Package gofs provides tools for a Go file system.
-package gofs
+package local
 
 import "testing"
 
