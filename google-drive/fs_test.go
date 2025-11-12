@@ -80,6 +80,21 @@ func TestDriveFS(t *testing.T) {
 			t.Errorf("wrong MIME type, got %s want %s", driveFolder.MimeType, folderMimeType)
 		}
 	})
+
+	t.Run("returns path of nested directory", func(t *testing.T) {
+		srv := NewStubDriveService()
+		fs := NewDriveFS(srv)
+		root := fs.Root()
+
+		folderName := "folder"
+		folder, err := root.CreateDir(folderName)
+		assertNoError(t, err)
+
+		got := folder.Path()
+		want := "/folder/"
+
+		assertEqual(t, got, want)
+	})
 }
 
 func assertEqual(t *testing.T, got, want string) {

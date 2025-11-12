@@ -50,7 +50,10 @@ func NewDriveDir(srv DriveService, name string) *DriveDir {
 
 // Path returns the virtual path to a Drive directory.
 func (d DriveDir) Path() string {
-	return "/"
+	if d.parent == nil {
+		return "/"
+	}
+	return d.parent.Path() + d.name + "/"
 }
 
 // CreateDir creates a child directory.
