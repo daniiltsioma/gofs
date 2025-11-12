@@ -2,10 +2,77 @@ package googledrive
 
 import "google.golang.org/api/drive/v3"
 
+const (
+	folderMimeType = "application/vnd.google-apps.folder"
+	textMimeType   = "text/plain"
+)
+
 type DriveService interface {
 	CreateFile(*drive.File) (*drive.File, error)
 }
 
 type DriveFS struct {
 	srv DriveService
+	root *DriveDir
+}
+
+func NewDriveFS(srv DriveService) *DriveFS {
+	return &DriveFS{
+		srv: srv,
+		root: NewDriveDir(srv, ""),
+	}
+}
+
+// Root returns the root Drive directory of the file system.
+func (fs *DriveFS) Root() *DriveDir {
+	return fs.root
+}
+
+type DriveDir struct {
+	srv   DriveService
+	Id 	  string
+	
+	name   string
+	parent *DriveDir
+	dirs   map[string]*DriveDir
+	files  map[string]*DriveFile
+}
+
+// NewDriveDir creates a new Drive directory.
+func NewDriveDir(srv DriveService, name string) *DriveDir {
+	return &DriveDir{
+		srv: srv,
+		name: name,
+		dirs: map[string]*DriveDir{},
+		files: map[string]*DriveFile{},
+	}
+}
+
+// Path returns the virtual path to a Drive directory.
+func (d DriveDir) Path() string {
+	return "/"
+}
+
+// CreateDir creates a child directory.
+func (d *DriveDir) CreateDir(name string) (*DriveDir, error) {
+	dir := NewDriveDir(d.srv, name)
+
+	d.dirs[name] = dir
+	dir.parent = d
+
+	// upload to drive	
+	folder := &drive.File{
+		Name: dir.name,
+		MimeType: folderMimeType,
+	}
+	driveFolder, _ := dir.srv.CreateFile(folder)
+	dir.Id = driveFolder.Id
+
+	return dir, nil
+}
+
+type DriveFile struct {
+	srv  DriveService
+	name string
+	size int64
 }
