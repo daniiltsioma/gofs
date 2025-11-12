@@ -14,6 +14,7 @@ const (
 type DriveService interface {
 	CreateFile(*drive.File) (*drive.File, error)
 	DeleteFile(fileId string) error
+	Move(fileId string, toId string) error
 }
 
 type DriveFS struct {
@@ -109,6 +110,24 @@ func (d *DriveDir) Delete() error {
 	return nil
 }
 
+// Move moves the folder to the destination.
+func (d *DriveDir) Move(to *DriveDir) error {
+	if _, ok := to.dirs[d.name]; ok {
+		return fmt.Errorf("folder %s already exists in %s/", d.name, to.name)
+	}
+	to.dirs[d.name] = d
+
+	delete(d.parent.dirs, d.name)
+	d.parent = to
+
+	err := d.srv.Move(d.Id, to.Id)
+	if err != nil {
+		return fmt.Errorf("error moving folder: %v", err)
+	}
+
+	return nil
+}
+
 // NewDriveFile creates an instance of DriveFile.
 func NewDriveFile(name string) *DriveFile {
 	return &DriveFile{
@@ -150,6 +169,18 @@ func (d *DriveDir) GetFile(name string) (*DriveFile, error) {
 		return nil, fmt.Errorf("file %s does not exist", name)
 	}
 	return file, nil
+}
+
+// Delete deletes a file.
+func (f *DriveFile) Delete() error {
+	delete(f.parent.files, f.name)
+
+	err := f.srv.DeleteFile(f.id)
+	if err != nil {
+		return fmt.Errorf("error deleting a file: %v", err)
+	}
+
+	return nil
 }
 
 type DriveFile struct {

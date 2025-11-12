@@ -50,6 +50,25 @@ func (srv *StubDriveService) DeleteFile(fileId string) error {
 	return nil
 }
 
+func (srv *StubDriveService) Move(fileId string, toId string) error {
+	file, ok := srv.files[fileId]
+	if !ok {
+		return fmt.Errorf("file with id %s not found on server", fileId)
+	}
+
+	to, ok := srv.files[toId]
+	if !ok {
+		return fmt.Errorf("destination with id %s not found on server", to.Id)
+	}
+
+	if to.MimeType != folderMimeType {
+		return fmt.Errorf("file %s is not a folder", to.Id)
+	}
+
+	file.Parents = []string{toId}
+	return nil
+}
+
 
 func TestDriveFS(t *testing.T) {
 	t.Run("return root path", func(t *testing.T) {
@@ -263,6 +282,101 @@ func TestDriveFS(t *testing.T) {
 		_, err := folder.GetFile(fileName)
 		if err == nil {
 			t.Errorf("expected an error but got none")
+		}
+	})
+
+	t.Run("deletes a file", func(t *testing.T) {
+		srv, _, root := initFS()
+
+		folderName := "folder"
+		fileName := "foo.txt"
+
+		folder := mustCreateDir(t, root, folderName)
+		file := mustCreateFile(t, folder, fileName)
+
+		err := file.Delete()
+		assertNoError(t, err)
+		_, err = folder.GetFile(fileName)
+		if err == nil {
+			t.Errorf("%s not removed from %s/", fileName, folder.name)
+		}
+		if len(srv.files) != 1 {
+			t.Errorf("expected server to have 1 file but got %d", len(srv.files))
+		}
+	})
+
+	t.Run("moves a folder", func(t *testing.T) {
+		srv, _, root := initFS()
+
+		firstFolderName := "first"
+		secondFolderName := "second"
+		nestedFolderName := "nested"
+		
+		first := mustCreateDir(t, root, firstFolderName)
+		second := mustCreateDir(t, root, secondFolderName)
+		nested := mustCreateDir(t, first, nestedFolderName)
+
+		err := nested.Move(second)
+		assertNoError(t, err)
+
+		_, err = first.GetDirectory(nestedFolderName)
+		if err == nil {
+			t.Errorf("did not expect to find %s/ inside %s/", nestedFolderName, firstFolderName)
+		}
+		dir, err := second.GetDirectory(nestedFolderName)	
+		assertNoError(t, err)
+		if dir.Id != nested.Id {
+			t.Errorf("expected id %s but got %s", nested.Id, dir.Id)
+		}
+
+		if len(srv.files) != 3 {
+			t.Errorf("expected server to have 3 files but got %d", len(srv.files))
+		}
+
+		if dir.parent != second {
+			t.Errorf("expected %s/ to be parent of %s/, but got %s/", second.name, dir.name, dir.parent.name)
+		}
+
+		if len(srv.files[dir.Id].Parents) == 0 {
+			t.Fatalf("%s/ has no parents on server", dir.name)
+		}
+	
+		parentId := srv.files[dir.Id].Parents[0] 
+		if parentId != second.Id {
+			t.Errorf("server: expected %s/ to be parent of %s/ but got %s/", second.name, dir.name, srv.files[parentId].Name)	
+		}
+	})
+
+	t.Run("does not move the folder if duplicate exists in the destination", func(t *testing.T) {
+		srv, _, root := initFS()
+
+		firstFolderName := "first"
+		secondFolderName := "second"
+		nestedFolderName := "nested"
+		
+		first := mustCreateDir(t, root, firstFolderName)
+		second := mustCreateDir(t, root, secondFolderName)
+		firstNested := mustCreateDir(t, first, nestedFolderName)
+		secondNested := mustCreateDir(t, second, nestedFolderName)
+
+		err := firstNested.Move(second)
+		if err == nil {
+			t.Errorf("expected the error but got none")
+		}
+
+		firstFound, err := first.GetDirectory(nestedFolderName)
+		assertNoError(t, err)
+		if firstNested.Id != firstFound.Id {
+			t.Errorf("expected to find id %s but found %s", firstNested.Id, firstFound.Id)
+		}
+		secondFound, err := second.GetDirectory(nestedFolderName)
+		assertNoError(t, err)
+		if secondNested.Id != secondFound.Id {
+			t.Errorf("expected to find id %s but found %s", secondNested.Id, secondFound.Id)
+		}
+
+		if len(srv.files) != 4 {
+			t.Errorf("expected server to have 4 files but got %d", len(srv.files))
 		}
 	})
 }
