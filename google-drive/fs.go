@@ -143,6 +143,15 @@ func (d *DriveDir) CreateFile(name string) (*DriveFile, error) {
 	return file, nil
 }
 
+// GetFile finds a file in the directory.
+func (d *DriveDir) GetFile(name string) (*DriveFile, error) {
+	file, ok := d.files[name]
+	if !ok {
+		return nil, fmt.Errorf("file %s does not exist", name)
+	}
+	return file, nil
+}
+
 type DriveFile struct {
 	srv  DriveService
 	id   string

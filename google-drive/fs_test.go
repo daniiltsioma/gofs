@@ -232,6 +232,39 @@ func TestDriveFS(t *testing.T) {
 			t.Errorf("expected server to have 2 files, got %d", len(srv.files))
 		}
 	})
+
+	t.Run("finds a file in the folder", func(t *testing.T) {
+		_, _, root := initFS()
+
+		folderName := "folder"
+		fileName := "foo.txt"
+
+		folder := mustCreateDir(t, root, folderName)
+		file := mustCreateFile(t, folder, fileName)
+		foundFile, err := folder.GetFile(fileName)
+		if err != nil {
+			t.Errorf("expected to find file")
+		}
+		if foundFile.name != file.name {
+			t.Errorf("wrong file name, expected %s but got %s", file.name, foundFile.name)
+		}
+		if foundFile.id != file.id {
+			t.Errorf("wrong file id, expected %s but got %s", file.id, foundFile.id)
+		}
+	})
+
+	t.Run("does not find a non-existent file", func(t *testing.T) {
+		_, _, root := initFS()
+
+		folderName := "folder"
+		fileName := "foo.txt"
+
+		folder := mustCreateDir(t, root, folderName)
+		_, err := folder.GetFile(fileName)
+		if err == nil {
+			t.Errorf("expected an error but got none")
+		}
+	})
 }
 
 func initFS() (srv *StubDriveService, fs *DriveFS, root *DriveDir) {
