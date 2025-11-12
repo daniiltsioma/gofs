@@ -183,6 +183,26 @@ func (f *DriveFile) Delete() error {
 	return nil
 }
 
+// Move moves the file into destination.
+func (f *DriveFile) Move(to *DriveDir) error {
+	// check that file with same name does not exist in the destination folder.
+	if _, ok := to.files[f.name]; ok {
+		return fmt.Errorf("file %s already exists", f.name)
+	}
+
+	delete(f.parent.files, f.name)
+	f.parent = to
+	to.files[f.name] = f
+
+	// move on the server
+	err := f.srv.Move(f.id, to.Id)
+	if err != nil {
+		return fmt.Errorf("error moving file: %v", err)
+	}
+
+	return nil
+}
+
 type DriveFile struct {
 	srv  DriveService
 	id   string

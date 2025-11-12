@@ -319,28 +319,35 @@ func TestDriveFS(t *testing.T) {
 		err := nested.Move(second)
 		assertNoError(t, err)
 
+		// check that it is gone from source DriveDir
 		_, err = first.GetDirectory(nestedFolderName)
 		if err == nil {
 			t.Errorf("did not expect to find %s/ inside %s/", nestedFolderName, firstFolderName)
 		}
+		// check that it is found in destination DriveDir
 		dir, err := second.GetDirectory(nestedFolderName)	
 		assertNoError(t, err)
+		// check that Id is the same
 		if dir.Id != nested.Id {
 			t.Errorf("expected id %s but got %s", nested.Id, dir.Id)
 		}
 
+		// check that server has the correct number of files
 		if len(srv.files) != 3 {
 			t.Errorf("expected server to have 3 files but got %d", len(srv.files))
 		}
 
+		// check DriveDir parent 
 		if dir.parent != second {
 			t.Errorf("expected %s/ to be parent of %s/, but got %s/", second.name, dir.name, dir.parent.name)
 		}
 
+		// check server item got parents
 		if len(srv.files[dir.Id].Parents) == 0 {
 			t.Fatalf("%s/ has no parents on server", dir.name)
 		}
 	
+		// check server parent
 		parentId := srv.files[dir.Id].Parents[0] 
 		if parentId != second.Id {
 			t.Errorf("server: expected %s/ to be parent of %s/ but got %s/", second.name, dir.name, srv.files[parentId].Name)	
@@ -364,20 +371,85 @@ func TestDriveFS(t *testing.T) {
 			t.Errorf("expected the error but got none")
 		}
 
+		// check that is still in the source directory
 		firstFound, err := first.GetDirectory(nestedFolderName)
 		assertNoError(t, err)
+		// check that Id is the same
 		if firstNested.Id != firstFound.Id {
 			t.Errorf("expected to find id %s but found %s", firstNested.Id, firstFound.Id)
 		}
+		// check that it is not in destination directory
 		secondFound, err := second.GetDirectory(nestedFolderName)
 		assertNoError(t, err)
+		// check that Id is the same
 		if secondNested.Id != secondFound.Id {
 			t.Errorf("expected to find id %s but found %s", secondNested.Id, secondFound.Id)
 		}
 
+		// check the number of items on the server
 		if len(srv.files) != 4 {
 			t.Errorf("expected server to have 4 files but got %d", len(srv.files))
 		}
+	})
+
+	t.Run("moves the file", func(t *testing.T) {
+		srv, _, root := initFS()
+
+		firstFolderName := "first"
+		secondFolderName := "second"
+		fileName := "foo.txt"
+		
+		first := mustCreateDir(t, root, firstFolderName)
+		second := mustCreateDir(t, root, secondFolderName)
+		file := mustCreateFile(t, first, fileName)
+
+		err := file.Move(second)
+		assertNoError(t, err)
+
+		// check that it is gone from source DriveDir
+		assertNotContainsDriveFile(t, first, file)
+
+		// check that it is found in destination DriveDir
+		assertContainsDriveFile(t, second, file)
+
+		// check that server has the correct number of files
+		assertServerFilesCount(t, srv, 3)
+
+		// check DriveFile parent 
+		assertDriveFileParent(t, file, second)
+
+		// check server parent
+		assertServerParent(t, srv, file.id, second.Id)
+	})
+
+	t.Run("does not move the file if duplicate exists in the destination", func(t *testing.T) {
+		srv, _, root := initFS()
+
+		firstFolderName := "first"
+		secondFolderName := "second"
+		fileName := "foo.txt"
+		
+		first := mustCreateDir(t, root, firstFolderName)
+		second := mustCreateDir(t, root, secondFolderName)
+		firstFile := mustCreateFile(t, first, fileName)
+		secondFile := mustCreateFile(t, second, fileName)
+
+		err := firstFile.Move(second)
+		if err == nil {
+			t.Errorf("expected error but got none")
+		}
+
+		// check that it is still in the source directory
+		assertContainsDriveFile(t, first, firstFile)
+
+		// check that it is not in the destination directory
+		assertNotContainsDriveFile(t, second, firstFile)
+
+		// check that the original second file is still in the destination directory
+		assertContainsDriveFile(t, second, secondFile)
+
+		// assert the server files count
+		assertServerFilesCount(t, srv, 4)
 	})
 }
 
@@ -419,5 +491,64 @@ func assertNoError(t *testing.T, got error) {
 	t.Helper()
 	if got != nil {
 		t.Errorf("expected no error but got %v", got)
+	}
+}
+
+func assertContainsDriveDir(t *testing.T, p, c *DriveDir) {
+	t.Helper()
+	if _, ok := p.dirs[c.name]; !ok {
+		t.Fatalf("expected %s/ to contain %s/", p.name, c.name)
+	}
+}
+
+func assertNotContainsDriveDir(t *testing.T, parent, child *DriveDir) {
+	t.Helper()
+	if _, ok := parent.dirs[child.name]; ok {
+		t.Fatalf("did not expect %s/ to contain %s/", parent.name, child.name)
+	}
+}
+
+func assertContainsDriveFile(t *testing.T, parent *DriveDir, child *DriveFile) {
+	t.Helper()
+	if _, ok := parent.files[child.name]; !ok {
+		t.Fatalf("expected %s/ to contain %s", parent.name, child.name)
+	}
+}
+
+func assertNotContainsDriveFile(t *testing.T, parent *DriveDir, child *DriveFile) {
+	t.Helper()
+	if driveFile, ok := parent.files[child.name]; ok {
+		if driveFile.id == child.id {
+			t.Fatalf("did not expect %s/ to contain %s with id %s", parent.name, child.name, child.id)
+		}
+	}
+}
+
+func assertServerFilesCount(t *testing.T, srv *StubDriveService, count int) {
+	t.Helper()
+	if len(srv.files) != count {
+		t.Fatalf("expected the server to have %d files, got %d", count, len(srv.files))
+	}
+}
+
+func assertDriveFileParent(t *testing.T, child *DriveFile, parent *DriveDir) {
+	t.Helper()
+	if child.parent != parent {
+		t.Fatalf("expected %s's parent to be %s/, got %s/", child.name, parent.name, child.parent.name)
+	}
+}
+
+func assertServerParent(t *testing.T, srv *StubDriveService, fileId, parentId string) {
+	t.Helper()
+	parents := srv.files[fileId].Parents
+
+	serverFileName := srv.files[fileId].Name
+	serverExpectedParentName := srv.files[parentId].Name
+
+	if len(parents) == 0 {
+		t.Fatalf("server: expected %s's parents to be %s/, got none", serverFileName, serverExpectedParentName)
+	} else if parents[0] != parentId {
+		serverActualParentName := srv.files[parents[0]].Name
+		t.Fatalf("server: expected %s's parents to be %s/, got %s/", serverFileName, serverExpectedParentName, serverActualParentName)
 	}
 }
