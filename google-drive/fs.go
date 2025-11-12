@@ -1,6 +1,10 @@
 package googledrive
 
-import "google.golang.org/api/drive/v3"
+import (
+	"fmt"
+
+	"google.golang.org/api/drive/v3"
+)
 
 const (
 	folderMimeType = "application/vnd.google-apps.folder"
@@ -58,6 +62,10 @@ func (d DriveDir) Path() string {
 
 // CreateDir creates a child directory.
 func (d *DriveDir) CreateDir(name string) (*DriveDir, error) {
+	if _, ok := d.dirs[name]; ok {
+		return nil, fmt.Errorf("folder %s exists", name)
+	}
+
 	dir := NewDriveDir(d.srv, name)
 
 	d.dirs[name] = dir

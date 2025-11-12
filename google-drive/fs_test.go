@@ -95,6 +95,32 @@ func TestDriveFS(t *testing.T) {
 
 		assertEqual(t, got, want)
 	})
+
+	t.Run("does not create a duplicate directory", func(t *testing.T) {
+		srv := NewStubDriveService()
+		fs := NewDriveFS(srv)
+		root := fs.Root()
+
+		folderName := "folder"
+		folder, err := root.CreateDir(folderName)
+		folderId := folder.Id
+		assertNoError(t, err)
+
+		_, err = root.CreateDir(folderName)
+		if err == nil {
+			t.Errorf("expected error but got none")
+		}
+
+		if len(srv.files) > 1 {
+			t.Errorf("expected server to have 1 file but got %d", len(srv.files))
+		}
+		for id := range srv.files {
+			if id != folderId {
+				t.Errorf("unexpected id overwrite")
+			}
+			break
+		}
+	})
 }
 
 func assertEqual(t *testing.T, got, want string) {
