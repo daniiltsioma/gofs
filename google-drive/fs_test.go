@@ -1,6 +1,7 @@
 package googledrive
 
 import (
+	"fmt"
 	"math/rand/v2"
 	"testing"
 
@@ -39,6 +40,14 @@ func (srv *StubDriveService) CreateFile(file *drive.File) (*drive.File, error) {
 	srv.files[id] = file
 	file.Id = id
 	return file, nil
+}
+
+func (srv *StubDriveService) DeleteFile(fileId string) error {
+	if _, ok := srv.files[fileId]; !ok {
+		return fmt.Errorf("file %s does not exist", fileId)
+	}
+	delete(srv.files, fileId)
+	return nil
 }
 
 
@@ -121,9 +130,77 @@ func TestDriveFS(t *testing.T) {
 			break
 		}
 	})
+
+	t.Run("gets the child directory", func(t *testing.T) {
+		_, _, root := initFS()
+
+		folderName := "folder"
+		folder := mustCreateDir(t, root, folderName)
+
+		dir, err := root.GetDirectory(folderName)
+		if err != nil {
+			t.Fatalf("expected no error but got %v", err)
+		}
+		if dir.Id != folder.Id {
+			t.Errorf("expected id %s, got %s", folder.Id, dir.Id)
+		}
+		if dir != folder {
+			t.Errorf("expected pointers to the same folder")
+		}
+	})
+
+	t.Run("returns error when getting a non-existent folder", func(t *testing.T) {
+		_, _, root := initFS()
+
+		folderName := "folder"
+
+		_, err := root.GetDirectory(folderName)
+		if err == nil {
+			t.Fatal("expected error but got none")
+		}
+	})
+
+	t.Run("deletes the folder with all contents", func(t *testing.T) {
+		srv, _, root := initFS()
+
+		folderName := "folder"
+		nestedFolderName := "nested"
+
+		folder := mustCreateDir(t, root, folderName)
+		_ = mustCreateDir(t, folder, nestedFolderName)
+
+		err := folder.Delete()
+		if err != nil {
+			t.Errorf("expected no error but got %v", err)
+		}
+		if len(root.dirs) != 0 {
+			t.Errorf("expected root to have 0 dirs, got %d", len(root.dirs))
+		}
+		if len(srv.files) != 0 {
+			t.Errorf("expected to have 0 files, got %d", len(srv.files))
+		}
+	})
+}
+
+func initFS() (srv *StubDriveService, fs *DriveFS, root *DriveDir) {
+	srv = NewStubDriveService()
+	fs = NewDriveFS(srv)
+	root = fs.Root()
+	return
+}
+
+func mustCreateDir(t *testing.T, parent *DriveDir, name string) *DriveDir {
+	t.Helper()
+
+	dir, err := parent.CreateDir(name)
+	if err != nil {
+		t.Fatalf("error creating directory %s: %v", name, err)
+	}
+	return dir
 }
 
 func assertEqual(t *testing.T, got, want string) {
+	t.Helper()
 	if got != want {
 		t.Errorf("got %s want %s", got, want)
 	}

@@ -13,6 +13,7 @@ const (
 
 type DriveService interface {
 	CreateFile(*drive.File) (*drive.File, error)
+	DeleteFile(fileId string) error
 }
 
 type DriveFS struct {
@@ -80,6 +81,32 @@ func (d *DriveDir) CreateDir(name string) (*DriveDir, error) {
 	dir.Id = driveFolder.Id
 
 	return dir, nil
+}
+
+// GetDirectory finds a child directory. Returns error if not found.
+func (d *DriveDir) GetDirectory(name string) (*DriveDir, error) {
+	dir, ok := d.dirs[name]
+	if !ok {
+		return nil, fmt.Errorf("folder %s does not exist", name)
+	}
+	return dir, nil
+}
+
+// Delete deletes the folder and all its contents.
+func (d *DriveDir) Delete() error {
+	for _, dir := range d.dirs {
+		err := dir.Delete()
+		if err != nil {
+			return fmt.Errorf("error deleting folder %s: %v", d.name, err)
+		}
+	}
+
+	delete(d.parent.dirs, d.name)
+	err := d.srv.DeleteFile(d.Id)
+	if err != nil {
+		return fmt.Errorf("error deleting folder %s: %v", d.name, err)
+	}
+	return nil
 }
 
 type DriveFile struct {
