@@ -50,6 +50,28 @@ func (srv *StubDriveService) DeleteFile(fileId string) error {
 	return nil
 }
 
+func (srv *StubDriveService) ListFiles(options ...ListOption) (files []*drive.File, err error) {
+	config := listConfig{}
+	for _, opt := range options {
+		opt(&config)
+	}
+	
+	for _, v := range srv.files {
+		// sort by parent
+		if config.parentId != "" && (len(v.Parents) == 0 || v.Parents[0] != config.parentId) {
+			continue
+		}
+
+		// sort by mime type
+		if config.mimeType != "" && v.MimeType != config.mimeType {
+			continue
+		}
+
+		files = append(files, v)
+	}
+	return
+}
+
 func (srv *StubDriveService) Move(fileId string, toId string) error {
 	file, ok := srv.files[fileId]
 	if !ok {

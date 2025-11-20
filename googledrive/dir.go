@@ -35,6 +35,37 @@ func (d DriveDir) Path() string {
 	return d.parent.Path() + d.name + "/"
 }
 
+// Dirs returns the child directories.
+func (d *DriveDir) Dirs() ([]*DriveDir, error) {
+	files, err := d.srv.ListFiles(WithParent(d.Id), WithMimeType(folderMimeType))
+	if err != nil {
+		return nil, fmt.Errorf("error listing dirs: %v", err)
+	} 
+	dirs := []*DriveDir{}
+
+	for _, f := range files {
+		dirs = append(dirs, d.dirs[f.Id])
+	}
+
+	return dirs, nil
+}
+
+// Files returns the child files.
+func (d *DriveDir) Files() ([]*DriveFile, error) {
+	driveFiles, err := d.srv.ListFiles(WithParent(d.Id), WithMimeType(textMimeType))
+	if err != nil {
+		return nil, fmt.Errorf("error listing files: %v", err)
+	}
+
+	files := []*DriveFile{}
+	
+	for _, f := range driveFiles {
+		files = append(files, d.files[f.Id])
+	}
+
+	return files, nil
+}
+
 // CreateDir creates a child directory.
 func (d *DriveDir) CreateDir(name string) (*DriveDir, error) {
 	if _, ok := d.dirs[name]; ok {
@@ -50,6 +81,7 @@ func (d *DriveDir) CreateDir(name string) (*DriveDir, error) {
 	folder := &drive.File{
 		Name: dir.name,
 		MimeType: folderMimeType,
+		Parents: []string{d.Id},
 	}
 	driveFolder, _ := dir.srv.CreateFile(folder)
 	dir.Id = driveFolder.Id

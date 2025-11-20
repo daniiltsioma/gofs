@@ -171,4 +171,37 @@ func TestDir(t *testing.T) {
 		// check the number of items on the server
 		assertServerFilesCount(t, srv, 4)
 	})
+
+	t.Run("list root directories", func(t *testing.T) {
+		_, _, root := initFS()
+
+		firstFolderName := "first"
+		firstNestedFolderName := "foo"
+		secondNestedFolderName := "bar"
+
+		filename := "file.txt"
+
+		first := mustCreateDir(t, root, firstFolderName)
+		_ = mustCreateDir(t, first, firstNestedFolderName)
+		_ = mustCreateDir(t, first, secondNestedFolderName)
+		_ = mustCreateFile(t, root, filename)
+
+		dirs, err := root.Dirs()
+		assertNoError(t, err)
+		assertEqual(t, len(dirs), 1, "wrong number of dirs")
+	})
+
+	t.Run("list files", func(t *testing.T) {
+		_, _, root := initFS()
+
+		folder := mustCreateDir(t, root, "folder")
+		_ = mustCreateFile(t, folder, "nested.txt")
+
+		_ = mustCreateFile(t, root, "foo.txt")
+		_ = mustCreateFile(t, root, "bar.txt")
+
+		files, err := root.Files()
+		assertNoError(t, err)
+		assertEqual(t, len(files), 2, "wrong number of files")
+	})
 }
