@@ -1,7 +1,7 @@
 package main
 
 import (
-	gofs "github.com/daniiltsioma/gofs/fs"
+	local "github.com/daniiltsioma/gofs/local"
 )
 
 func check(err error) {
@@ -12,25 +12,22 @@ func check(err error) {
 
 func main() {
 	// Root folder
-	dir, _ := gofs.NewDir("", nil)
+	root := local.NewDir("")
 
 	// Docs
-	docs, err := gofs.NewDir("docs", dir); check(err)
-	docs2024, err := gofs.NewDir("2024", docs); check(err)
-	docs2025, err := gofs.NewDir("2025", docs); check(err)
-	_, err = gofs.NewFile("essay.txt", docs2024); check(err)
-	_, err = gofs.NewFile("contract.pdf", docs2024); check(err)
-	_, err = gofs.NewFile("diploma.pdf", docs2025); check(err)
+	docs, err := root.CreateDir("docs"); check(err)
+	docs2024, err := docs.CreateDir("2024"); check(err)
+	docs2025, err := docs.CreateDir("2025"); check(err)
+	_, err = docs2024.CreateFile("essay.txt"); check(err)
+	_, err = docs2024.CreateFile("contract.pdf"); check(err)
+	_, err = docs2025.CreateFile("diploma.pdf"); check(err)
 
 	// this error checking is pissing me off...
 
 	// Temp
-	_, err = gofs.NewDir("temp", dir); check(err)
+	_, err = root.CreateDir("temp"); check(err)
 
 	// Images
-	images, err := gofs.NewDir("images", dir); check(err)
-	_, err = gofs.NewFile("family.png", images); check(err)
-
-	// index file
-	_, err = gofs.NewFile("index.html", dir); check(err)
+	images, err := root.CreateDir("images"); check(err)
+	_, err = images.CreateFile("family.png"); check(err)
 }

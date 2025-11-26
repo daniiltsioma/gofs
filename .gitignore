@@ -1,0 +1,3 @@
+cmd/google-drive/gofs-service-account.json
+cmd/google-drive/main.go
+go.sum
